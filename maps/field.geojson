@@ -1,0 +1,12 @@
+{"type": "FeatureCollection",
+ "features": [
+  {"type": "Feature",
+   "properties": {"name": "example sonora field", "gate": [-109.9405, 27.4930]},
+   "geometry": {"type": "Polygon", "coordinates": [[
+     [-109.9405, 27.4925], [-109.9345, 27.4925], [-109.9345, 27.4960],
+     [-109.9380, 27.4968], [-109.9405, 27.4960], [-109.9405, 27.4925]]]}},
+  {"type": "Feature", "properties": {"obstacle": true},
+   "geometry": {"type": "Polygon", "coordinates": [[
+     [-109.9372, 27.4940], [-109.9366, 27.4940], [-109.9366, 27.4945],
+     [-109.9372, 27.4945], [-109.9372, 27.4940]]]}}
+ ]}

@@ -1,0 +1,31 @@
+[project]
+name = "harvest-swarm"
+version = "1.0.0"
+description = "Multi-agent coordination of combine harvesters and grain carts in a wheat field"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "numpy>=2.0",
+  "scipy>=1.13",
+  "pyyaml>=6.0",
+  "matplotlib>=3.9",
+  "torch>=2.4",
+  "websockets>=13.0",
+  "deap>=1.4",
+  "scikit-learn>=1.5",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+harvest-swarm = "harvest_swarm.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.8,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

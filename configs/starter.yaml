@@ -1,0 +1,7 @@
+extends: base.yaml
+field:
+  family: starter
+  map: maps/starter_15x15.yaml
+fleet:
+  harvesters: 1
+  carts: 1

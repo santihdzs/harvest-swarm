@@ -1,0 +1,124 @@
+# harvest-swarm base configuration. every other config extends this file.
+# [src:key] points to docs/parameters.md and paper/references.bib.
+# [assumption] marks a modelling choice with no primary source; each one is
+# listed in docs/parameters.md with its sensitivity.
+schema_version: 1
+
+sim:
+  dt_s: 3.0                 # one tick; a loaded cart crosses one 12.2 m cell per tick at 15 km/h
+  max_hours: 20             # episode cap; unharvested crop after the cap counts as lost
+  start_hour: 8.0           # [assumption] start after morning dew
+  refuel_min: 15            # [assumption] in-field fuel service stop
+  fuel_reserve_frac: 0.10   # [assumption] refuel below 10 % of tank
+
+field:
+  family: medium
+  map: null                 # path to a yaml or geojson map; null uses the generator
+  rows: 30
+  cols: 50
+  cell_size_m: 12.2         # 40 ft draper header, one cell = one pass [src:jd_s7_specs]
+  shape: rect
+  obstacle_frac: 0.03
+  obstacle_layout: scattered
+  yield_t_ha: 6.33          # sonora 2024 [src:siap_trigo]
+  yield_cv: 0.12            # [assumption] within-field variability
+  yield_corr_cells: 4.0
+  silo_side: west
+  silo_pos: 0.5
+  silo_road_m: 1500         # proposal range 500-3000 m
+  yard_cells: 6
+
+fleet:
+  harvesters: 2
+  carts: 2
+
+machines:
+  harvester:
+    model: John Deere S7 700
+    tank_l: 10600           # [src:jd_s7_specs]
+    unload_l_s: 150         # [src:jd_s7_specs]
+    harvest_speed_kmh: 6.5  # 5-8 km/h in wheat [src:hpj_s770]
+    field_speed_kmh: 12.0   # [assumption] empty header-up travel on stubble
+    fuel_tank_l: 950        # [src:jd_s7_specs]
+    fuel_l_h:
+      work: 60.0            # 8-13 l/ha at ~6-8 ha/h [src:hpj_s770]
+      move: 35.0            # [assumption]
+      idle: 15.0            # [assumption] engine on, separator off
+      road: 35.0
+    price_usd: 515900       # dealer listing 2025 [src:s7_listing]
+    annual_hours: 400       # [assumption] for ownership cost per hour, method of [src:isu_a329]
+  cart:
+    model: John Deere 8R 410 + Kinze 1121
+    capacity_l: 38763       # 1100 bu [src:kinze_1121]
+    unload_l_s: 323         # 550 bu/min [src:kinze_1121]
+    field_speed_kmh: 15.0   # [assumption] loaded cart on stubble
+    road_speed_kmh: 25.0    # [assumption] loaded cart on farm road, tractor max 50 km/h [src:jd_8r_specs]
+    fuel_tank_l: 1000       # [src:jd_8r_specs]
+    fuel_l_h:
+      work: 51.0            # medium pull [src:dlg_8r410]
+      move: 51.0            # [src:dlg_8r410]
+      idle: 10.0            # [assumption]
+      road: 40.0            # [assumption]
+    price_usd: 632500       # 8r 410 ~500k + kinze 1121 ~132.5k [src:jd_8r_price] [src:kinze_price]
+    annual_hours: 500       # [assumption]
+  ownership_frac_per_year: 0.14   # [assumption] depreciation + interest + insurance, [src:isu_a329] method
+  repair_frac_life: 0.25          # repairs = 25 % of list over 3000 h [src:isu_a329]
+  life_hours: 3000
+
+grain:
+  bulk_density_kg_m3: 780   # 60 lb/bu test weight [src:usda_test_weight]
+  price_mxn_t: 5410         # bread wheat, siap aug 2024 [src:siap_precio]
+
+economics:
+  usd_mxn: 18.5525          # banxico fix 2026-11-13 [src:banxico_fix]
+  diesel_mxn_l: 26.99       # profeco oct 2026 [src:profeco_diesel]
+  harvester_rental_usd_h: 247.50   # kansas 2026 custom rates [src:ksu_custom_2026]
+
+labor:
+  day_shift_h: 8.0          # lft art. 61 [src:lft_mx]
+  night_shift_h: 7.0        # lft art. 61
+  mixed_shift_h: 7.5        # lft art. 61
+  mixed_night_limit_h: 3.5  # lft art. 60
+  overtime_max_h: 3.0       # lft art. 66
+  overtime_factor: 2.0      # lft art. 67
+  night_premium_frac: 0.0   # the lft sets no night premium; night costs more through the 7 h jornada
+  daily_wage_mxn: 358.0     # 9310 mxn/month over 26 workdays [src:datamexico_operators]; min wage 315.04 [src:conasami_2026]
+  crew_change_min: 15       # [assumption]
+
+soil:
+  compaction_yield_loss: 0.10   # 10-20 % on trafficked area [src:isu_compaction]
+  extra_pass_share: 0.30        # 60-80 % of compaction from the first pass [src:isu_compaction]
+  track_frac: 0.20              # [assumption] tyre tracks cover ~2.5 m of a 12.2 m cell
+
+crop:
+  trample_loss_frac: 0.15   # [assumption] tyre tracks over a 12.2 m swath
+
+planning:
+  crop_cell_cost: 6.0       # planner penalty for carts on standing crop
+  replan_ticks: 6
+  wait_ticks: 20
+  window: 24                # whca* reservation window in ticks
+  follow_lookahead: 6       # harvester route cells kept free of parked carts
+  rebalance: false          # work stealing when a harvester finishes its zone
+
+comm:
+  drop_prob: 0.0            # injected command loss for robustness tests
+  hold_ticks: 5             # SAFE_HOLD duration after a lost command
+
+cost:                       # J weights; see docs/model.md for each justification
+  collision_mxn: 1000000    # safety penalty, must stay at zero
+  distance_mxn_km: auto     # repair cost per km of cart travel
+  time_mxn_h: auto          # fleet ownership cost per hour
+  idle_mxn_h: auto          # harvester rental value per hour stopped
+  double_pass_mxn: auto     # marginal compaction yield loss per extra pass
+  # fuel uses economics.diesel_mxn_l, labour uses the labor block, crop uses grain.price_mxn_t
+
+disruption:
+  breakdown_prob: 0.0       # chance a harvester breaks down during the run
+  breakdown_hours: [1.0, 3.0]
+  weather_deadline_h: null  # hours after start when rain stops the harvest
+
+policy:
+  name: auction
+  request_frac: 0.6         # rule baselines dispatch when a harvester passes this fill
+  silo_frac: 0.85           # rule baselines send a cart to the silo above this fill

@@ -1,0 +1,47 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+/scratch/
+
+# generated run artefacts; the reproduce command rebuilds them
+results/runs/
+results/cache/
+*.prof
+
+# latex build output
+*.aux
+*.log
+*.out
+*.toc
+*.nav
+*.snm
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.vrb
+
+# unity
+unity/HarvestSwarm/[Ll]ibrary/
+unity/HarvestSwarm/[Tt]emp/
+unity/HarvestSwarm/[Oo]bj/
+unity/HarvestSwarm/[Bb]uild/
+unity/HarvestSwarm/[Bb]uilds/
+unity/HarvestSwarm/[Ll]ogs/
+unity/HarvestSwarm/[Uu]ser[Ss]ettings/
+unity/HarvestSwarm/[Mm]emoryCaptures/
+unity/HarvestSwarm/*.csproj
+unity/HarvestSwarm/*.sln
+unity/HarvestSwarm/*.slnx
+unity/HarvestSwarm/.vs/
+unity/HarvestSwarm/.idea/
+unity/HarvestSwarm/*.pidb.meta
+unity/HarvestSwarm/*.pdb.meta
+unity/HarvestSwarm/*.mdb.meta
+unity/HarvestSwarm/sysinfo.txt
+unity/HarvestSwarm/crashlytics-buildid.txt
+.claude/
