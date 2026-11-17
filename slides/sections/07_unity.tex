@@ -1,0 +1,25 @@
+\section{Visualización}
+\begin{frame}{Unity: Python simula, Unity dibuja}
+  \begin{columns}[T]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\linewidth]{unity_orbit.png}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \small
+      \begin{itemize}
+        \item En vivo por WebSocket (contrato v1.2.0 con CRC) o por repetición JSON.
+        \item 4 cámaras, cuadrícula, mapa de calor de compactación, minimapa.
+        \item $J$ en vivo por término, flota, ficha por máquina.
+        \item Pantalla dividida, panel de escenario, día/noche ligado al costo laboral.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{Demo en vivo: cambiar de cámara con 1--4, mostrar el mapa de calor con H, abrir una ficha de máquina, subir la velocidad a 16x y comparar dos políticas en pantalla dividida.}
+\end{frame}
+
+\begin{frame}{Compactación visible}
+  \centering
+  \includegraphics[width=0.48\linewidth]{unity_heatmap.png}\hfill
+  \includegraphics[width=0.48\linewidth]{compaction_heatmaps.png}
+  \note{El mapa de calor muestra los pasillos de tránsito de los carros desde la puerta. Es la compactación que Rafa nos describió y aparece en J como el término de suelo.}
+\end{frame}

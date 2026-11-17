@@ -1,0 +1,66 @@
+{
+  "method": "dagger",
+  "selected_iter": 2,
+  "loss": "aggrevate soft targets, tau=300.0",
+  "arch": {
+    "attention": true
+  },
+  "families": [
+    "train_medium",
+    "train_tight",
+    "train_clustered",
+    "train_lshape"
+  ],
+  "iters": 4,
+  "episodes_per_iter": 27,
+  "epochs": 40,
+  "expert": "rollout(nearest, H=full)",
+  "seed": 0,
+  "train_seconds": 1574.4125456809998,
+  "curve": [
+    {
+      "iter": 0,
+      "beta": 1.0,
+      "samples": 3518,
+      "loss": 0.692130275650957,
+      "rollout_J": 49778.2953233412,
+      "val_J": 132894.21645248155,
+      "val_W": 4.291916666666667,
+      "collect_s": 531.0287959575653,
+      "elapsed_s": 583.3937108516693
+    },
+    {
+      "iter": 1,
+      "beta": 0.5,
+      "samples": 5608,
+      "loss": 0.7250459106604485,
+      "rollout_J": 51536.592363424184,
+      "val_J": 90259.44239232413,
+      "val_W": 3.479875,
+      "collect_s": 404.6707682609558,
+      "elapsed_s": 1062.3850367069244
+    },
+    {
+      "iter": 2,
+      "beta": 0.25,
+      "samples": 7781,
+      "loss": 0.7510778108824037,
+      "rollout_J": 53308.287181410305,
+      "val_J": 58183.03205539762,
+      "val_W": 1.6802916666666667,
+      "collect_s": 239.2884979248047,
+      "elapsed_s": 1313.3624279499054
+    },
+    {
+      "iter": 3,
+      "beta": 0.125,
+      "samples": 10411,
+      "loss": 0.8134343537149804,
+      "rollout_J": 54695.23761078538,
+      "val_J": 105946.73489508487,
+      "val_W": 4.013791666666667,
+      "collect_s": 236.56338500976562,
+      "elapsed_s": 1574.4102268218994
+    }
+  ]
+}

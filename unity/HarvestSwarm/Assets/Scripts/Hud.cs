@@ -44,6 +44,7 @@ namespace HarvestSwarm
         void Start()
         {
             World.Instance.LanesChanged += RebuildFleet;
+            RebuildFleet();                     // replays may have loaded before this subscription
             minimap.style.backgroundImage = Background.FromRenderTexture(World.Instance.Rig.MinimapTexture);
         }
 

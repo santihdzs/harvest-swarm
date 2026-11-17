@@ -28,7 +28,7 @@ from ..telemetry.metrics import TERMS, summarize
 from ..decision.dispatch import liveness_guard
 from .env import DispatchEnv
 from .nets import Actor, Critic, batch_obs
-from .policy import load_actor, save_actor
+from .policy import load_actor, resid_choice, save_actor
 
 FAMILIES = ["train_medium", "train_tight", "train_clustered", "train_lshape"]
 VAL_SEEDS = range(20000, 20005)
@@ -84,7 +84,8 @@ def episode(job: dict):
             logp = float(torch.log_softmax(lg, 0)[a])
         else:
             lg = _logits(actor, obs).numpy()
-            a, _ = liveness_guard(env.acts, obs["cand"], int(np.argmax(lg)), lg)
+            pick = resid_choice(lg, obs["cand"], job.get("margin", 0.0)) if job.get("head") == "regret" else int(np.argmax(lg))
+            a, _ = liveness_guard(env.acts, obs["cand"], pick, lg)
         r, dt = env.step(a)
         steps.append({"obs": obs, "a": a, "label": label, "q": q, "logp": logp, "r": r, "dt": dt})
     s = summarize(env.sim)
@@ -98,9 +99,9 @@ def run_jobs(jobs, workers):
         return list(ex.map(episode, jobs))
 
 
-def evaluate(actor, arch, workers, seeds=VAL_SEEDS, families=FAMILIES) -> dict:
-    jobs = [{"family": f, "seed": s, "mode": "greedy", "actor_state": actor.state_dict(), "arch": arch}
-            for f in families for s in seeds]
+def evaluate(actor, arch, workers, seeds=VAL_SEEDS, families=FAMILIES, head="policy", margin=0.0) -> dict:
+    jobs = [{"family": f, "seed": s, "mode": "greedy", "actor_state": actor.state_dict(), "arch": arch,
+             "head": head, "margin": margin} for f in families for s in seeds]
     res = [o for _, o in run_jobs(jobs, workers)]
     return {"J": float(np.mean([r["J"] for r in res])), "W_idle_h": float(np.mean([r["W_idle_h"] for r in res])),
             "per_family": {f: float(np.mean([r["J"] for r in res if r["family"] == f])) for f in families}}
@@ -179,6 +180,73 @@ def train_imitation(name: str, arch: dict, *, iters: int, episodes: int, epochs:
     import pickle
     with (OUT / f"{name}_data.pkl").open("wb") as fh:
         pickle.dump([{"cand": d["obs"]["cand"], "label": d["label"], "q": d["q"]} for d in data], fh)
+    return meta
+
+
+def fit_regret(actor, data, epochs, lr=1e-3, batch=256, seed=0, clip=5.0):
+    """regress each candidate's gain over the base rule's pick, (Q_base - Q_a) / 1000."""
+    torch.manual_seed(seed)
+    opt = torch.optim.Adam(actor.parameters(), lr=lr)
+    actor.train()
+    rng = np.random.default_rng(seed)
+    losses = []
+    for _ in range(epochs):
+        idx = rng.permutation(len(data))
+        tot = 0.0
+        for i in range(0, len(idx), batch):
+            chunk = [data[j] for j in idx[i:i + batch]]
+            b = batch_obs([{"cand": d["cand"], "htok": np.zeros((1, 8), np.float32), "ctok": np.zeros((1, 9), np.float32),
+                            "g": np.zeros(5, np.float32)} for d in chunk])
+            width = b["cand"].shape[1]
+            tgt = torch.zeros(len(chunk), width)
+            for k, d in enumerate(chunk):
+                q = np.asarray(d["q"], float)
+                base = int(np.argmax(d["cand"][:, 17]))
+                tgt[k, :len(q)] = torch.as_tensor(np.clip((q[base] - q) / 1000.0, -clip, clip))
+            pred = actor(b["cand"], b["cmask"]).masked_fill(~b["cmask"], 0.0)
+            loss = (nn.functional.huber_loss(pred, tgt, reduction="none") * b["cmask"]).sum() / b["cmask"].sum()
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            tot += float(loss.detach()) * len(chunk)
+        losses.append(tot / len(data))
+    actor.eval()
+    return losses
+
+
+def train_resid(name: str, arch: dict, *, data_file: str, iters: int, episodes: int, epochs: int, workers: int,
+                margin: float = 0.3, seed: int = 0) -> dict:
+    """conservative residual improvement: regret regression on the aggregated dagger
+    dataset, then further dagger iterations driven by the residual learner."""
+    import pickle
+    torch.manual_seed(seed)
+    data = pickle.loads((OUT / data_file).read_bytes())
+    data = [d for d in data if d.get("q") is not None and len(d["cand"]) > 1]
+    actor = Actor(**arch)
+    curve, best = [], (float("inf"), None, -1)
+    t_start = time.time()
+    for it in range(iters + 1):
+        if it > 0:
+            jobs = [{"family": FAMILIES[k % len(FAMILIES)], "seed": seed * 100_000 + 70_000 + it * 1000 + k, "mode": "dagger",
+                     "actor_state": actor.state_dict(), "arch": arch, "beta": 0.0, "head": "regret", "margin": margin,
+                     "sample_seed": it * 1000 + k} for k in range(episodes)]
+            for steps, _ in run_jobs(jobs, workers):
+                data.extend({"cand": s["obs"]["cand"], "label": s["label"], "q": s["q"]} for s in steps
+                            if s["q"] is not None and len(s["obs"]["cand"]) > 1)
+        losses = fit_regret(actor, data, epochs, seed=seed + it)
+        val = evaluate(actor, arch, workers, head="regret", margin=margin)
+        curve.append({"iter": it, "samples": len(data), "loss": losses[-1], "val_J": val["J"], "val_W": val["W_idle_h"],
+                      "elapsed_s": time.time() - t_start})
+        print(json.dumps(curve[-1]), flush=True)
+        if val["J"] < best[0]:
+            import copy
+            best = (val["J"], copy.deepcopy(actor.state_dict()), it)
+    actor.load_state_dict(best[1])
+    meta = {"method": "dagger_resid", "head": "regret", "margin": margin, "selected_iter": best[2], "arch": arch,
+            "families": FAMILIES, "base_data": data_file, "iters": iters, "episodes_per_iter": episodes, "epochs": epochs,
+            "seed": seed, "train_seconds": time.time() - t_start, "curve": curve}
+    save_actor(actor, name, meta)
+    _write(name, meta)
     return meta
 
 
@@ -279,7 +347,9 @@ def _write(name, meta):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="harvest_swarm.learn.train")
-    ap.add_argument("method", choices=["bc", "dagger", "ppo"])
+    ap.add_argument("method", choices=["bc", "dagger", "ppo", "resid"])
+    ap.add_argument("--data", default="dagger_attn_data.pkl")
+    ap.add_argument("--margin", type=float, default=0.3)
     ap.add_argument("--name", required=True)
     ap.add_argument("--attention", type=int, default=1)
     ap.add_argument("--iters", type=int, default=4)
@@ -293,7 +363,10 @@ def main(argv=None):
     ap.add_argument("--drop-term", default=None, help="reward ablation: zero this J term")
     a = ap.parse_args(argv)
     arch = {"attention": bool(a.attention)}
-    if a.method in ("bc", "dagger"):
+    if a.method == "resid":
+        train_resid(a.name, arch, data_file=a.data, iters=a.iters, episodes=a.episodes, epochs=a.epochs,
+                    workers=a.workers, margin=a.margin, seed=a.seed)
+    elif a.method in ("bc", "dagger"):
         train_imitation(a.name, arch, iters=a.iters, episodes=a.episodes, epochs=a.epochs,
                         horizon=a.horizon, dagger=a.method == "dagger", workers=a.workers, seed=a.seed)
     else:

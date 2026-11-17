@@ -217,3 +217,13 @@ def test_every_policy_is_safe():
     for name in ["random", "nearest", "fullest", "earliest_fill", "auction"]:
         res = Simulation(cfg, seed=7).run(make_policy(name, cfg))
         assert res["completed"] and res["N_collision"] == 0, name
+
+
+def test_face_to_face_deadlock_is_broken():
+    """regression: two combines facing each other with a cart alongside used to
+    block forever (shield: safe but no progress). the sidestep rule breaks it."""
+    cfg = set_path(load_config("scenarios/train_clustered.yaml"), "fleet.carts", 2)
+    sim = Simulation(cfg, seed=10005)
+    res = sim.run(make_policy("auction", cfg))
+    assert res["completed"] and res["N_collision"] == 0
+    assert any(r.kind == "deadlock" for r in sim.accountability)

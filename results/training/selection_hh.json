@@ -1,0 +1,13 @@
+{
+  "depth": 4,
+  "samples": 6425,
+  "coverage": 0.617135721832677,
+  "train_acc": 0.9346303501945525,
+  "label_share": {
+    "nearest": 0.9346303501945525,
+    "fullest": 0.018832684824902725,
+    "earliest_fill": 0.04373540856031129,
+    "auction": 0.0028015564202334632
+  },
+  "rules": "|--- min_slack <= 0.13\n|   |--- max_fill <= 0.60\n|   |   |--- max_fill <= 0.59\n|   |   |   |--- max_fill <= 0.43\n|   |   |   |   |--- class: nearest\n|   |   |   |--- max_fill >  0.43\n|   |   |   |   |--- class: nearest\n|   |   |--- max_fill >  0.59\n|   |   |   |--- min_slack <= 0.06\n|   |   |   |   |--- class: nearest\n|   |   |   |--- min_slack >  0.06\n|   |   |   |   |--- class: nearest\n|   |--- max_fill >  0.60\n|   |   |--- cart_fill <= 0.84\n|   |   |   |--- min_slack <= -0.00\n|   |   |   |   |--- class: nearest\n|   |   |   |--- min_slack >  -0.00\n|   |   |   |   |--- class: nearest\n|   |   |--- cart_fill >  0.84\n|   |   |   |--- class: nearest\n|--- min_slack >  0.13\n|   |--- max_fill <= 0.60\n|   |   |--- class: nearest\n|   |--- max_fill >  0.60\n|   |   |--- cart_fill <= 0.32\n|   |   |   |--- class: nearest\n|   |   |--- cart_fill >  0.32\n|   |   |   |--- class: nearest\n"
+}

@@ -1,0 +1,5 @@
+% same deck with speaker notes on a second screen: latexmk -pdf notes.tex
+\PassOptionsToClass{}{beamer}
+\RequirePackage{pgfpages}
+\AtBeginDocument{\setbeameroption{show notes on second screen=right}}
+\input{main}

@@ -1,0 +1,19 @@
+\section{Línea base clásica}
+\begin{frame}{Primero lo clásico, validado en 2D}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{Cobertura}: bandas de igual rendimiento + descomposición boustrophedon, $O(RC)$.
+        \item \textbf{Caminos}: A$^*$ cooperativo espacio-temporal con reservas (WHCA$^*$), heurística exacta: \textbf{6x} más rápido.
+        \item \textbf{Despacho}: más cercana (propuesta), más llena, llenado más próximo y \textbf{subasta} (propuesta): cada carro oferta su llegada, gana la más temprana.
+        \item \textbf{Experto}: \emph{rollout} completo de Bertsekas, nunca peor que su base.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \includegraphics[width=\linewidth]{conflict_spacetime.png}\\
+      {\scriptsize Cruce estrecho: con reservas se resuelve en 65 ticks sin intervenir el escudo; sin reservas el escudo evita choques pero hay \emph{livelock}.}
+    \end{column}
+  \end{columns}
+  \note{El escudo garantiza seguridad, no avance. En el cruce estrecho, sin reservas los dos carros se bloquean para siempre sin chocar. Con reservas espacio-temporales uno espera dos ticks y pasa.}
+\end{frame}

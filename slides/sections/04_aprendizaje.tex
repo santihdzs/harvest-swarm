@@ -1,0 +1,47 @@
+\section{Aprendizaje e hiperheurísticas}
+\begin{frame}{Cuánto se puede mejorar: el experto}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{Rollout} completo (Bertsekas): para cada acción, clonar la simulación y terminarla con la regla base. Nunca peor que la base.
+        \item Familia ajustada: \textbf{8.4\,\% menos $J$} y \textbf{15\,\% menos ocio} que la más cercana, pero cuesta $\sim$1~s por decisión.
+        \item Coincide con la regla en 59\,\% de las decisiones. Casi toda su ventaja viene de \textbf{sombrear}: seguir a la misma cosechadora descargando en movimiento.
+        \item Sombrear siempre es desastroso (1.37M MXN): hay que saber \emph{cuándo}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \includegraphics[width=\linewidth]{unity_follow.png}
+    \end{column}
+  \end{columns}
+  \note{Antes de entrenar medimos el techo. El experto es caro, pero nos dice cuánto margen hay y qué hace distinto. Es lo que hacen los operadores con Machine Sync: el carro se queda con la cosechadora. El truco es saber cuándo conviene.}
+\end{frame}
+
+\begin{frame}{Destilar al experto: DAgger, atención y MAPPO}
+  \small
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}
+        \item Semi-MDP multiagente: los carros comparten una política; recompensa $=-\Delta J$ por término.
+        \item Actor de \textbf{atención} sobre los candidatos (sirve para cualquier tamaño de flota); crítico centralizado (CTDE).
+        \item \textbf{DAgger + AggreVaTe}: el experto etiqueta los estados que visita el aprendiz con el costo de cada acción.
+        \item Rasgo residual: qué haría la mejor regla. El aprendiz aprende \emph{cuándo desviarse}.
+        \item El aprendizaje solo elige entre candidatos: el escudo y un \textbf{guardia de vivacidad} mantienen la seguridad.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \maybeimg{width=\linewidth}{convergence.png}
+    \end{column}
+  \end{columns}
+  \note{Las primeras versiones fallaron: la clonación con etiquetas duras bloqueaba a la flota. La lección: usar el costo por acción del experto, no solo su elección, y darle al modelo la regla como punto de partida.}
+\end{frame}
+
+\begin{frame}{Hiperheurísticas: reglas que se leen}
+  \small
+  \begin{itemize}
+    \item \textbf{GPHH} (DEAP): programación genética evoluciona la prioridad de despacho, sembrada con las reglas escritas a mano y evaluada con cosechas simuladas.
+    \item \textbf{Selección}: un árbol de profundidad 4 elige qué regla decide en cada momento, entrenado con las etiquetas del experto.
+    \item Milisegundos por decisión, auditables línea por línea: el candidato natural para una máquina real.
+  \end{itemize}
+  \note{La pregunta honesta es si una regla evolucionada y legible alcanza al modelo neuronal. Si lo hace, es lo que desplegaríamos.}
+\end{frame}

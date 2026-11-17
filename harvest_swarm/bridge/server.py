@@ -171,6 +171,8 @@ async def _serve(host: str, port: int) -> None:
         try:
             async for text in ws:
                 await sess.handle(text)
+        except websockets.ConnectionClosed:
+            pass                                  # client left without a close frame
         finally:
             tick.cancel()
 

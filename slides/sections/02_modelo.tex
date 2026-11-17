@@ -1,0 +1,21 @@
+\section{Modelo}
+\begin{frame}{Modelo formal que coincide con el código}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \small
+      \begin{itemize}
+        \item Celda = \textbf{12.2~m = una pasada} del cabezal de 40~ft; $\Delta t=3$~s.
+        \item Estado por agente: $x_k=(p,\theta,q,f,\sigma,c,\pi,o)$; mapa con tipo, rendimiento, pasadas y pisoteo.
+        \item Acciones de despacho: $\{\textsc{serve}(h), \textsc{silo}, \textsc{wait}\}$, iguales para todas las políticas.
+        \item Transferencia: $\delta=\min(q_h, Q_r-q_r, \mu\Delta t)$, solo entre agentes adyacentes.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      \textbf{10 restricciones, una prueba cada una}\\[0.3em]
+      dentro del mapa, sin obstáculos, paso unitario, sin celdas compartidas, sin intercambio, sin rotación, transferencia adyacente, capacidad, combustible, \textbf{jornada LFT}.\\[0.5em]
+      Un \textbf{escudo} central resuelve cada movimiento conjunto y una auditoría independiente cuenta cualquier violación: \textbf{0 colisiones} en todas las corridas.
+    \end{column}
+  \end{columns}
+  \note{Todo el modelo vive en el código y cada símbolo tiene su nombre ahí. Las reglas no dependen de que las políticas se porten bien: el escudo las hace cumplir para cualquier política, incluso una aleatoria.}
+\end{frame}

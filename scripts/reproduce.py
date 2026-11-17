@@ -40,16 +40,16 @@ def sh(*cmd):
 def train_all():
     py = [sys.executable, "-m"]
     sh(*py, "harvest_swarm.learn.train", "dagger", "--name", "dagger_attn", "--iters", "4", "--episodes", "27", "--epochs", "40")
-    sh(*py, "harvest_swarm.learn.train", "dagger", "--name", "dagger_mlp", "--attention", "0", "--iters", "4", "--episodes", "27", "--epochs", "40")
+    from harvest_swarm.config import load_config
+    from harvest_swarm.hh.selection import train
+    train(load_config(), "dagger_attn_data.pkl")
     sh(*py, "harvest_swarm.learn.train", "ppo", "--name", "ppo_attn", "--iters", "40", "--episodes", "18")
-    sh(*py, "harvest_swarm.learn.train", "ppo", "--name", "dagger_ppo", "--init", "dagger_attn", "--iters", "25", "--episodes", "18", "--lr", "1e-4")
+    sh(*py, "harvest_swarm.learn.train", "ppo", "--name", "dagger_ppo", "--init", "dagger_attn", "--iters", "20", "--episodes", "18", "--lr", "1e-4")
+    sh(*py, "harvest_swarm.hh.gphh", "--pop", "40", "--gens", "12", "--episodes", "8")
     from harvest_swarm.telemetry.metrics import TERMS
     for t in TERMS:
-        sh(*py, "harvest_swarm.learn.train", "ppo", "--name", f"ablate_{t}", "--drop-term", t, "--iters", "40", "--episodes", "18")
-    sh(*py, "harvest_swarm.hh.gphh", "--pop", "40", "--gens", "15", "--episodes", "8")
-    from harvest_swarm.hh.selection import train
-    from harvest_swarm.config import load_config
-    train(load_config(), "dagger_attn_data.pkl")
+        sh(*py, "harvest_swarm.learn.train", "ppo", "--name", f"ablate_{t}", "--drop-term", t, "--iters", "25", "--episodes", "18")
+    sh(*py, "harvest_swarm.learn.train", "dagger", "--name", "dagger_mlp", "--attention", "0", "--iters", "3", "--episodes", "27", "--epochs", "40")
 
 
 def spec(policy, **kw):
@@ -68,13 +68,18 @@ def e1_baseline_three_seeds():
     return run("e1_baseline", cases, seeds=TEST_SEEDS[:3])
 
 
-def e2_main():
-    pols = ["random", *RULES, "gphh", "selection_hh", "learned"]
-    cases = [(f"{fam}|{p}", family(fam), spec(p)) for fam in TRAIN + HOLDOUT for p in pols]
-    rows = run("e2_main", cases, seeds=SEEDS)
-    oracle = [(f"{fam}|rollout", family(fam), spec("rollout")) for fam in TRAIN + HOLDOUT]
-    rows += run("e2_oracle", oracle, seeds=SEEDS)
-    return rows
+def e2_rules():
+    pols = ["random", *RULES, "selection_hh"]
+    return run("e2_main", [(f"{fam}|{p}", family(fam), spec(p)) for fam in TRAIN + HOLDOUT for p in pols], seeds=SEEDS)
+
+
+def e2_learned():
+    pols = ["gphh", "learned"]
+    return run("e2_main", [(f"{fam}|{p}", family(fam), spec(p)) for fam in TRAIN + HOLDOUT for p in pols], seeds=SEEDS)
+
+
+def e2_oracle():
+    return run("e2_oracle", [(f"{fam}|rollout", family(fam), spec("rollout")) for fam in TRAIN + HOLDOUT], seeds=SEEDS)
 
 
 def e2b_learning_bakeoff():
@@ -106,14 +111,17 @@ def e4_fleet():
         for p in ("nearest", "auction", "learned"):
             sweep.append((f"road={d}|{p}", cfg, spec(p)))
     rows += run("e4_road", sweep, seeds=SEEDS)
-    # amortised fleet sizing data: every family x cart count with the auction
+    return rows
+
+
+def e4b_fleet_grid():
+    """amortised fleet sizing data: every family x cart count with the auction."""
     grid = []
     for fam in TRAIN + HOLDOUT:
         b = family(fam)
         for n in (1, 2, 3, 4, 5):
             grid.append((f"{fam}|carts={n}", set_path(b, "fleet.carts", n), spec("auction")))
-    rows += run("e4_grid", grid, seeds=SEEDS[:10])
-    return rows
+    return run("e4_grid", grid, seeds=SEEDS[:10])
 
 
 def e5_supervisor():
@@ -137,7 +145,7 @@ def main():
     if os.environ.get("RETRAIN") == "1":
         train_all()
     out = {}
-    for f in (e1_baseline_three_seeds, e2_main, e2b_learning_bakeoff, e3_ablation, e4_fleet, e5_supervisor, e6_robustness):
+    for f in (e1_baseline_three_seeds, e2_rules, e2_learned, e2_oracle, e2b_learning_bakeoff, e3_ablation, e4_fleet, e4b_fleet_grid, e5_supervisor, e6_robustness):
         print(f"== {f.__name__}", flush=True)
         out[f.__name__] = len(f())
     sh(sys.executable, "scripts/conflicts.py")

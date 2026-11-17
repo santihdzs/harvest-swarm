@@ -1,19 +1,31 @@
 \documentclass[aspectratio=169,11pt]{beamer}
-\usepackage[spanish]{babel}
+\usepackage[spanish,es-noindentfirst]{babel}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,babel}
 
 % reuse the paper's figures and logo, nothing is regenerated.
 % first hit wins, so a local figures/ overrides the paper's.
 \graphicspath{{figures/}{../paper/figures/}}
 
 \usepackage{loomtheme}
+% speaker notes: build notes.tex for a version with notes on a second screen
 
-\title{Título de la presentación}
-\subtitle{Subtítulo}
-\author{Santiago Hernández}
-\date{\today}
+\title{Coordinación multiagente de cosechadoras y carros de grano}
+\subtitle{Reto John Deere: cosecha de trigo con un sistema multiagente}
+\author{Equipo 1 \textperiodcentered{} TC2008B.304}
+\date{17 de noviembre de 2026}
+
+\newcommand{\member}[3]{%
+  \begin{minipage}[t]{0.19\textwidth}\centering
+    \includegraphics[width=0.9\linewidth]{team/#1}\\[0.4em]
+    {\small\bfseries #2}\\[0.1em]{\scriptsize #3}
+  \end{minipage}}
+
+% result figures appear once `reproduce` has written them
+\newcommand{\maybeimg}[2]{\IfFileExists{../paper/figures/#2}{\includegraphics[#1]{#2}}{\IfFileExists{figures/#2}{\includegraphics[#1]{#2}}{\fbox{\small #2 pendiente}}}}
 
 \begin{document}
 
@@ -24,22 +36,33 @@
   \vspace{0.3em}{\large\insertsubtitle\par}
   \vspace{1.2em}{\insertauthor\par}
   \vspace{0.3em}{\small\insertdate\par}
+  \note{Presentamos harvest-swarm: un sistema multiagente que coordina cosechadoras y carros de grano en un campo de trigo de Sonora, con parámetros reales de John Deere y costos en pesos.}
 \end{frame}
 
-\begin{frame}{Índice}
-  \tableofcontents
+\begin{frame}{Equipo 1}
+  \centering
+  \member{santi.jpeg}{Santiago Hernández Senosiain}{A01787550}\hfill
+  \member{hubert.png}{Luis Hubert Madrian Valero}{A00832252}\hfill
+  \member{enzo.png}{Enzo Quiroz Monter}{A01276322}\hfill
+  \member{gabriel.png}{Gabriel Cubas Cabrera}{A01833464}\hfill
+  \member{axelhugo.png}{Axel Omar Lugo Aguilera}{A00841827}
+  \note{Presentación del equipo en el orden acordado.}
 \end{frame}
 
-\input{sections/problem}
-\input{sections/methods}
-\input{sections/results}
-\input{sections/comparison}
-\input{sections/conclusions}
+\input{sections/01_problema}
+\input{sections/02_modelo}
+\input{sections/03_clasica}
+\input{sections/04_aprendizaje}
+\input{sections/05_resultados}
+\input{sections/06_supervisor}
+\input{sections/07_unity}
+\input{sections/08_cierre}
 
 \begin{frame}[plain]
   \centering
   {\usebeamerfont{title}\usebeamercolor[fg]{title}Gracias\par}
   \vspace{0.5em}{\large ¿Preguntas?\par}
+  \vspace{1em}{\small \texttt{uv run harvest-swarm reproduce} regenera cada número de esta presentación\par}
 \end{frame}
 
 \end{document}

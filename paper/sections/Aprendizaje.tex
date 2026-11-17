@@ -1,0 +1,27 @@
+\section{Aprendizaje automático}\label{sec:aprendizaje}
+
+\subsection{Dónde aprende y dónde no}
+El aprendizaje actúa solo en las épocas de decisión del despacho y elige entre los mismos candidatos que las reglas ($\textsc{serve}(h)$, $\textsc{silo}$, $\textsc{wait}$). No toca el movimiento: el A$^*$ cooperativo y el escudo siguen siendo responsables de la seguridad, así que ninguna política aprendida puede violar una regla física. El escudo garantiza seguridad pero no vivacidad, por lo que agregamos un \textbf{guardia de vivacidad} clásico: si una política aprendida o evolucionada elige esperar mientras una cosechadora detenida no tiene carro, se toma la mejor acción $\textsc{serve}$ de su propio puntaje sobre esa cosechadora. Las reglas nunca lo activan. Cada activación se cuenta en la telemetría.
+
+\subsection{Formulación: semi-MDP multiagente}
+Las decisiones de todos los carros forman una sola secuencia asíncrona. Cada carro es un agente con la misma política (parámetros compartidos). La recompensa entre dos decisiones consecutivas es el negativo del cambio de cada término de $J$,
+\begin{equation}
+	r_j = -\frac{1}{1000}\big(J_k(t_{j+1}) - J_k(t_j)\big)_{k=1..8},
+\end{equation}
+de modo que el retorno sin descuento es $-(J_{\text{final}}-J_0)/1000$ y maximizarlo equivale a minimizar $J$. El término de cultivo actúa como recompensa de tarea, porque cada kilogramo entregado lo reduce. El descuento es por tiempo transcurrido, $\gamma^{\Delta t}$ con $\gamma=0.9995$ por tick. Los ocho términos se mantienen separados para la ablación.
+
+\subsection{Arquitectura}
+\textbf{Actor descentralizado}: cada acción candidata es un \emph{token} con sus 18 características. Un \emph{transformer encoder} (2 capas, $d=64$, 4 cabezas) deja que los candidatos se atiendan entre sí y una cabeza de puntero asigna un \emph{logit} a cada uno, al estilo de \citet{kool2019attention}. Funciona con cualquier número de cosechadoras y carros, lo que permite generalizar a campos más grandes. \textbf{Crítico centralizado} (CTDE, como en MAPPO \citealp{yu2022mappo}): atención desde un \emph{token} global sobre un \emph{token} por cosechadora y uno por carro. Una de las 18 características es la acción que tomaría la mejor regla (más cercana): la red generaliza estrictamente a esa regla y solo tiene que aprender cuándo desviarse (aprendizaje residual).
+
+\subsection{Métodos comparados}
+\begin{itemize}
+	\item \textbf{Clonación (BC)}: imitación del experto \emph{rollout} sobre sus propias trayectorias. Es la iteración 0 de DAgger.
+	\item \textbf{DAgger/AggreVaTe} \citep{ross2011dagger,ross2014aggrevate}: el aprendiz conduce con probabilidad $1-\beta_i$ ($\beta_i=0.5^i$), el experto etiqueta cada estado visitado y los datos se agregan. En vez de etiquetas duras usamos el costo por acción del experto como objetivo suave, $\text{softmax}(-(Q-Q_{\min})/\tau)$ con $\tau=300$~MXN, para que los casi-empates no sean ruido y las brechas grandes dominen. Se conserva la mejor iteración en validación, que es la que cubre la garantía de DAgger.
+	\item \textbf{MAPPO}: PPO \citep{schulman2017ppo} con parámetros compartidos, crítico centralizado y GAE semi-markoviano ($\lambda=0.95$, \emph{clip} 0.2, entropía 0.01).
+	\item \textbf{DAgger + MAPPO}: ajuste fino con PPO partiendo del actor de DAgger.
+	\item \textbf{DAgger con MLP}: el mismo método sin atención, para aislar el efecto de la arquitectura.
+\end{itemize}
+El entrenamiento usa cuatro familias (mediano, ajustado, agrupado, en L) con semillas de entrenamiento, la selección de modelo usa semillas de validación, y la evaluación final usa las 20 semillas de prueba y tres familias nunca vistas (grande, zanja, lejano).
+
+\subsection{Lo que aprendimos del experto antes de entrenar}
+Comparamos decisión por decisión al experto con la regla más cercana en una corrida de la familia ajustada. Coinciden en 59\,\% de las decisiones, y casi toda la ventaja del experto (unos 10.9 mil MXN, 12\,\% de $J$) viene de un patrón: \textbf{sombrear}. Un carro que acaba de descargar a una cosechadora y sigue junto a ella continúa atendiéndola, recibiendo el grano conforme se produce, en lugar de esperar o irse. Es justo lo que se hace en la práctica con Machine Sync. Una regla que sombrea siempre fracasa ($J$ de 1.37 millones): los carros acaparan a su cosechadora mientras otra se queda llena. El experto sombrea solo cuando conviene, y eso es lo que el aprendiz debe capturar.

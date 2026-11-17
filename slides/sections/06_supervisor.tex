@@ -1,0 +1,20 @@
+\section{Supervisor con NemoClaw}
+\begin{frame}{Una capa lenta y acotada: OpenClaw en un sandbox OpenShell}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \small
+      \begin{itemize}
+        \item Cada 15 min simulados y ante cada descompostura: resumen de telemetría $\rightarrow$ \textbf{una} directiva.
+        \item API tipada: \texttt{reassign\_zone}, \texttt{set\_policy}, \texttt{add\_cart}, \texttt{noop}.
+        \item Sin red del sandbox al simulador: un turno por CLI (\texttt{nemoclaw \dots{} agent --json}).
+        \item Validación en el anfitrión; inválida o sin sandbox $\Rightarrow$ decide el supervisor de reglas y queda registrado.
+        \item Cada turno $\rightarrow$ \texttt{AccountabilityRecord} con el CRC de la respuesta.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      \input{sections/06_supervisor_results}
+    \end{column}
+  \end{columns}
+  \note{El ciclo rápido nunca espera al LLM. El LLM solo cambia planes, nunca posiciones, y todo lo que dice se valida. Con un modelo local de 7B la primera versión propuso 8 directivas inválidas de 10 (todas bloqueadas). Con un esquema explícito, mejoró.}
+\end{frame}

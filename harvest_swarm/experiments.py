@@ -46,8 +46,20 @@ def _job(args):
     return res
 
 
+def code_version() -> str:
+    """hash of the simulator and policy sources, so cached runs expire when code changes."""
+    import hashlib
+    h = hashlib.sha256()
+    for p in sorted((ROOT / "harvest_swarm").rglob("*.py")):
+        h.update(p.read_bytes())
+    return h.hexdigest()[:10]
+
+
+CODE = code_version()
+
+
 def _key(cfg, seed, spec):
-    return f"{config_hash(cfg)}|{json.dumps(spec, sort_keys=True)}|{seed}"
+    return f"{CODE}|{config_hash(cfg)}|{json.dumps(spec, sort_keys=True)}|{seed}"
 
 
 def run(exp: str, cases: list[tuple[str, dict, dict]], seeds=TEST_SEEDS, workers: int | None = None) -> list[dict]:

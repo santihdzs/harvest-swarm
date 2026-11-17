@@ -1,0 +1,18 @@
+\section{Diseño experimental}\label{sec:experimentos}
+
+\paragraph{Familias de escenarios.} Un generador produce campos a partir de una especificación y una semilla: tamaño y forma (rectángulo, en L, trapecio), densidad y disposición de obstáculos (dispersos, agrupados como charcos, lineales como una zanja con cruces), lado y distancia del silo, rendimiento medio y su variabilidad espacial (ruido gaussiano suavizado), y flota. Las familias de entrenamiento son mediano (30$\times$50, 2+2, silo a 1.5~km), ajustado (40$\times$70, 3 cosechadoras y 2 carros, silo a 3~km: los carros son el cuello de botella), agrupado (36$\times$60, obstáculos agrupados, rendimiento con CV 0.25) y en L (40$\times$60, silo en un lado aleatorio). Las familias \textbf{nunca vistas} son grande (50$\times$90, trapecio, 4+3, 7.5~t/ha), zanja (una zanja con cruces divide el campo, silo cerca) y lejano (silo a 4~km, 4+3). La familia de contingencias combina descomposturas (probabilidad 0.4 por cosechadora, 1.5 a 3~h) con una ventana climática de 2.4~h y un carro de reserva.
+
+\paragraph{Protocolo.} Usamos los mismos mapas y semillas para todas las comparaciones: 20 semillas de prueba (10\,000--10\,019) por configuración. Las semillas de entrenamiento y validación no se traslapan con ellas. Reportamos medias con intervalos de confianza de 95\,\% ($t$ de Student). Como cada método corre sobre las mismas semillas, las comparaciones son pareadas: prueba de rangos con signo de Wilcoxon (y $t$ pareada como verificación) con corrección de Holm por comparaciones múltiples, y tamaño de efecto $d_z$. La única excepción a las 20 repeticiones es el punto de control de la semana 3, que por diseño usa tres semillas.
+
+\paragraph{Experimentos.}
+\begin{enumerate}
+	\item[E1] Línea base clásica en el mapa inicial de 15$\times$15 de la propuesta y en la familia mediana, con tres semillas fijas.
+	\item[E2] Comparación principal: aleatoria, cuatro reglas, dos hiperheurísticas, la política aprendida y el experto \emph{rollout}, en siete familias, incluidas tres nunca vistas.
+	\item[E2b] Ensayo de modelos de aprendizaje (BC, DAgger con atención y con MLP, MAPPO, DAgger + MAPPO).
+	\item[E3] Ablación de la recompensa: MAPPO retirando cada término de $J$ uno a la vez.
+	\item[E4] Dimensionamiento de flota (1 a 5 carros) y distancia al silo (0.5 a 4.5~km), más un modelo sustituto amortizado que recomienda la flota en familias que no vio.
+	\item[E5] Supervisor estratégico en la familia de contingencias: ninguno, reglas, LLM con NemoClaw (con respaldo) y LLM local.
+	\item[E6] Robustez ante pérdida de comandos (0, 5 y 20\,\%).
+	\item[E7] Escenarios de conflicto con y sin reservas espacio-temporales.
+\end{enumerate}
+Todo se regenera con \texttt{uv run harvest-swarm reproduce}.

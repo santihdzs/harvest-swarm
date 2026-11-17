@@ -63,6 +63,7 @@ class AutonomousAgriculturalRobot:
     idle_ticks: int = 0
     active: bool = True
     joined_tick: int = 0            # >0 for machines called in during the run
+    blocked: int = 0                # consecutive ticks a proposed move was rejected
     kind: str = "robot"
 
     @property

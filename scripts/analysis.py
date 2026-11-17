@@ -53,7 +53,12 @@ FAM = {"train_medium": "mediano", "train_tight": "ajustado", "train_clustered": 
 
 
 def tex(s: str) -> str:
-    return s.replace("_", r"\_").replace("%", r"\%")
+    """escape underscores and percent signs outside math that are not already escaped."""
+    import re
+    parts = s.split("$")
+    for i in range(0, len(parts), 2):
+        parts[i] = re.sub(r"(?<!\\)([_%])", r"\\\1", parts[i])
+    return "$".join(parts)
 
 
 def load(name: str) -> pd.DataFrame:
@@ -78,7 +83,7 @@ def latex_table(df: pd.DataFrame, name: str, caption: str, label: str, colfmt: s
     lines = [r"\begin{table}[H]", r"\centering", r"\small", rf"\caption{{{caption}}}", rf"\label{{{label}}}",
              rf"\begin{{tabular}}{{{colfmt}}}", r"\hline", " & ".join(tex(str(c)) for c in cols) + r" \\", r"\hline"]
     for _, r in df.iterrows():
-        lines.append(" & ".join(str(v) for v in r.values) + r" \\")
+        lines.append(" & ".join(tex(str(v)) for v in r.values) + r" \\")
     lines += [r"\hline", r"\end{tabular}", r"\end{table}"]
     (TAB / f"{name}.tex").write_text("\n".join(lines) + "\n")
 
@@ -95,7 +100,7 @@ def table_e1():
         return
     rows = []
     for (g, m), s in df.groupby(["group", "method"], sort=False):
-        rows.append({"mapa": g, "política": LABEL.get(m, m), "semillas": len(s),
+        rows.append({"mapa": {"starter": "inicial 15x15"}.get(g, FAM.get(g, g)), "política": LABEL.get(m, m), "semillas": len(s),
                      "J (MXN)": f"{s.J.mean():,.0f}", "T (h)": f"{s.T_h.mean():.2f}",
                      "W ocio (h)": f"{s.W_idle_h.mean():.2f}", "colisiones": int(s.N_collision.sum())})
     latex_table(pd.DataFrame(rows), "e1_baseline", "Línea base clásica en mapas y semillas fijas (punto de control de la semana 3).", "tab:e1")
@@ -366,13 +371,21 @@ def fig_fleet():
     axes[0].legend(loc="upper center", bbox_to_anchor=(1.1, -0.22), ncol=4, frameon=False)
     fig.tight_layout()
     save(fig, "fleet")
+    from harvest_swarm.experiments import family
+    c = family("train_tight")
+    m_ = c["machines"]
+    budget = float(c["fleet"]["budget_usd"])
+    feasible = [n for n in sorted(set(df.carts))
+                if c["fleet"]["harvesters"] * m_["harvester"]["price_usd"] + n * m_["cart"]["price_usd"] <= budget]
     rows = []
     for m in [m for m in ["nearest", "auction", "gphh", "learned"] if m in set(df.method)]:
         g = df[df.method == m].groupby("carts").J.mean()
-        best = int(g.idxmin())
-        rows.append({"política": LABEL[m], "carros óptimos": best, "J mínimo (miles MXN)": f"{g.min() / 1000:.1f}",
-                     "J con 2 carros": f"{g.get(2, np.nan) / 1000:.1f}"})
-    latex_table(pd.DataFrame(rows), "fleet", "Dimensionamiento de flota en la familia ajustada (3 cosechadoras, silo a 3 km): número de carros que minimiza $J$ para cada política.", "tab:fleet")
+        gf = g[g.index.isin(feasible)]
+        best = int(gf.idxmin())
+        rows.append({"política": LABEL[m], "carros óptimos (en presupuesto)": best,
+                     "J mínimo (miles MXN)": f"{gf.min() / 1000:.1f}", "J con 2 carros": f"{g.get(2, np.nan) / 1000:.1f}",
+                     "ocio con 2 carros (h)": f"{df[(df.method == m) & (df.carts == 2)].W_idle_h.mean():.2f}"})
+    latex_table(pd.DataFrame(rows), "fleet", f"Dimensionamiento de flota en la familia ajustada (3 cosechadoras, silo a 3 km), con presupuesto de maquinaria de {budget / 1e6:.1f} millones de dólares (hasta {max(feasible)} carros): número de carros que minimiza $J$ para cada política.", "tab:fleet")
     road = load("e4_road")
     if not road.empty:
         road["d"] = road.group.str.replace("road=", "").astype(int)
@@ -465,7 +478,8 @@ def fig_conflicts():
             t, row = zip(*pts)
             ax.plot(t, row, "-", color=colours[a], lw=1.5, label=a)
     ax.axhline(3, color="#323034", lw=0.6, ls="--")
-    ax.text(1, 3.15, "zanja (un solo paso)", fontsize=7)
+    ax.text(20, 2.85, "zanja (un solo paso)", fontsize=7)
+    ax.set_xlim(left=0)
     ax.set_xlabel("tick")
     ax.set_ylabel("fila")
     ax.invert_yaxis()

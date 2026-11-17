@@ -1,0 +1,57 @@
+\section{Resultados}\label{sec:resultados}
+
+\newcommand{\maybeinput}[1]{\IfFileExists{tables/#1.tex}{\input{tables/#1}}{\textit{(tabla pendiente de reproduce)}}}
+\newcommand{\maybefig}[3]{\IfFileExists{figures/#1.pdf}{\begin{figure}[H]\centering\includegraphics[width=#2\textwidth]{#1.pdf}\caption{#3}\label{fig:#1}\end{figure}}{}}
+
+\subsection{Línea base en semillas fijas (punto de control de la semana 3)}
+\maybeinput{e1_baseline}
+\input{sections/res_e1}
+
+\subsection{Coordinación en escenarios de conflicto}
+\maybeinput{conflicts}
+\maybefig{conflict_spacetime}{0.55}{Cruce estrecho: fila de cada máquina en el tiempo con reservas espacio-temporales. C1 (cargado, al silo) cruza la zanja primero; C0 espera dos ticks y pasa. Sin reservas, los mismos carros proponen intercambiar celdas 1\,394 veces y el escudo las rechaza todas: seguro pero sin avance.}
+\input{sections/res_conflicts}
+
+\subsection{Comparación principal}
+\maybeinput{e2_main}
+\maybefig{ci_main}{0.95}{$J$ y ocio de cosechadoras relativos a la línea base de la propuesta (más cercana), media e IC 95\,\% sobre 20 semillas por familia. Menor es mejor.}
+\maybeinput{e2_tests}
+\input{sections/res_main}
+
+\maybefig{j_decomposition}{0.95}{Descomposición de $J$ por término (medias) en la familia ajustada y en la familia grande no vista.}
+\label{fig:jdecomp}
+
+\subsection{Generalización a familias no vistas}
+\maybefig{generalisation}{0.9}{Cambio de $J$ contra la línea base por familia (IC 95\,\%). A la derecha de la línea punteada, familias nunca vistas en entrenamiento ni en la evolución de la GPHH.}
+\input{sections/res_general}
+
+\subsection{Ensayo de modelos de aprendizaje}
+\maybeinput{bakeoff}
+\maybefig{convergence}{0.95}{Convergencia: $J$ de validación por iteración de DAgger y de MAPPO, y mejor $J$ por generación de la GPHH.}
+\input{sections/res_learning}
+
+\subsection{Ablación de la recompensa}
+\maybeinput{ablation}
+\maybefig{ablation}{0.6}{Cambio de $J$ al retirar cada término de la recompensa de MAPPO (IC 95\,\%).}
+\input{sections/res_ablation}
+
+\subsection{Dimensionamiento de flota y distancia al silo}
+\maybeinput{fleet}
+\maybefig{fleet}{0.95}{Costo total y ocio de cosechadoras contra el número de carros en la familia ajustada.}
+\maybefig{silo_distance}{0.5}{Ocio de cosechadoras contra la distancia al silo.}
+\maybeinput{surrogate}
+\input{sections/res_fleet}
+
+\subsection{Supervisor estratégico}
+\maybeinput{supervisor}
+\input{sections/res_supervisor}
+
+\subsection{Robustez ante pérdida de mensajes}
+\maybeinput{robustness}
+\input{sections/res_robust}
+
+\subsection{Suelo y costo computacional}
+\maybefig{compaction_heatmaps}{0.95}{Pasadas por celda en la misma corrida de la familia ajustada con dos políticas. Los pasillos oscuros son el tránsito de los carros desde la puerta.}
+\label{fig:heatmaps}
+\maybeinput{cost}
+\input{sections/res_cost}

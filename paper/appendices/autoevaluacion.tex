@@ -1,0 +1,33 @@
+\section{Autoevaluación contra la rúbrica}\label{app:rubrica}
+
+\begin{longtable}{p{3cm}p{1.6cm}p{10.2cm}}
+\toprule
+criterio (peso) & nivel & evidencia \\
+\midrule
+\endhead
+Modelo matemático (15) & excelente & estado, acciones, transición, restricciones y $J$ completos (sección~\ref{sec:modelo}); cada símbolo tiene su nombre en el código y cada peso su fuente (tablas~\ref{tab:j} y \ref{tab:parametros}) \\
+Implementación algorítmica (20) & excelente & cobertura boustrophedon, A$^*$ y WHCA$^*$, escudo, reglas, subasta y \emph{rollout}, con complejidad (tabla~\ref{tab:complejidad}); línea base en semillas fijas (tabla~\ref{tab:e1}); todo método avanzado se compara contra ella con pruebas pareadas (tabla~\ref{tab:tests}) \\
+Arquitectura de software (20) & excelente & módulos separados (world, sim, decision, learn, hh, supervisor, telemetry, bridge, Unity); esquema versionado con CRC (\texttt{docs/interface-contract.md}); registros JSONL; semillas por rol; un solo comando reproduce todo en una máquina limpia (apéndice~\ref{app:ejecucion}) \\
+Calidad de simulación (15) & excelente & cada regla validada en 2D con su prueba (\texttt{tests/test\_rules.py}, \texttt{tests/test\_engine.py}); todos los parámetros en YAML; Unity empezó después de pasar las pruebas 2D; manejo de colisiones por escudo y auditoría (0 en todas las corridas) \\
+Alineación ontológica (10) & excelente & clases del curso en código y registros (\texttt{class} en cada \texttt{TelemetryRecord}, mapeo en el manifiesto); mapeo a IEEE~1872, 1872.2, 1873 y 7007 justificado y con estado de verificación (tabla~\ref{tab:ontologia}) \\
+Ética y sostenibilidad (10) & excelente & seguridad (escudo), LFT (R10) y supervisión humana se hacen cumplir y se registran; combustible, suelo y cultivo se miden y reportan (tabla~\ref{tab:etica}, figura~\ref{fig:heatmaps}) \\
+Diseño de la recompensa (5) & excelente & recompensa descompuesta en los ocho términos de $J$ con justificación, ablación de cada término (tabla~\ref{tab:ablation}) y curvas de convergencia (figura~\ref{fig:convergence}) \\
+Reflexión (5) & excelente & decisiones, fallas y compromisos concretos con datos de los registros (sección~\ref{sec:reflexion}) \\
+Bono OpenShell + NemoClaw & parcial & integración en el repositorio, supervisor con API tipada, validación, respaldo y registros; nota de compromisos y nota de investigación; la evidencia con el sandbox instalado requiere que el equipo acepte el aviso de NVIDIA y corra \texttt{scripts/setup\_nemoclaw.sh} (el arnés local muestra qué cambia un supervisor LLM, tabla~\ref{tab:supervisor}) \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Lista de verificación previa a la entrega.}
+\begin{itemize}
+	\item[$\checkmark$] Modelo matemático enunciado y consistente con el código (sección~\ref{sec:modelo}).
+	\item[$\checkmark$] Línea base clásica en mapas y semillas fijas, con resultados (tablas~\ref{tab:e1} y \ref{tab:main}).
+	\item[$\checkmark$] Telemetría con tiempo de término, distancia, colisiones, espera, combustible y carga (\texttt{telemetry.jsonl}, \texttt{manifest.json}).
+	\item[$\checkmark$] Cada regla física tiene una prueba que pasa (30 pruebas).
+	\item[$\checkmark$] Módulos separados; instrucciones que funcionan en un entorno limpio.
+	\item[$\checkmark$] Medias e intervalos de confianza sobre 20 repeticiones (la excepción de tres semillas del punto de control de la semana 3 es intencional).
+	\item[$\checkmark$] Clases ontológicas mapeadas a IEEE y usadas en el diseño y los registros.
+	\item[$\checkmark$] Restricciones de seguridad, supervisión y sostenibilidad aplicadas y registradas.
+	\item[$\checkmark$] Recompensa descompuesta y con ablación.
+	\item[$\checkmark$] Reflexión con decisiones y datos específicos.
+	\item[$\checkmark$] Evidencia y notas del bono incluidas; el paso que falta está documentado.
+\end{itemize}

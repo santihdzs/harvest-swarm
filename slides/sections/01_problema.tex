@@ -1,0 +1,40 @@
+\section{Problema}
+\begin{frame}{La cosechadora no debe detenerse}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item S7~700: tanque de 10\,600~L, se llena en \textbf{9 min} de corte en Sonora (6.33~t/ha).
+        \item Carro 8R + Kinze 1121: 30~t, silo a 0.5--4~km.
+        \item Machine Sync resuelve el último metro (descarga en movimiento).
+        \item \textbf{Nadie decide} qué carro atiende a qué cosechadora, cuándo, ni cuántos carros hacen falta.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \includegraphics[width=\linewidth]{unity_iso.png}
+    \end{column}
+  \end{columns}
+  \note{Una cosechadora vale más de medio millón de dólares. Cada minuto detenida esperando un carro cuesta. Los sistemas comerciales sincronizan la descarga, pero la asignación se sigue haciendo por radio. Ese es nuestro problema.}
+\end{frame}
+
+\begin{frame}{Qué decidimos y qué optimizamos}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Decisiones}
+      \begin{enumerate}
+        \item cobertura del campo por cosechadora
+        \item \textbf{despacho} de carros: servir $h$, ir al silo o esperar (50--300 por corrida)
+        \item movimiento sin colisiones
+        \item tamaño de flota dentro del presupuesto
+        \item estrategia ante descomposturas y lluvia
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Costo total en pesos}
+      \[
+        J = \underbrace{\lambda_T T + \lambda_D D + \lambda_C N + \lambda_W W + \lambda_E E}_{\text{guía del curso}} + \underbrace{\lambda_S N_{2} + C_{op} + C_{cult}}_{\text{nuestra propuesta}}
+      \]
+      \small Cada peso es un precio con fuente: renta de cosechadora, diésel Profeco, LFT, SIAP, ISU A3-29.
+    \end{column}
+  \end{columns}
+  \note{Extendimos la J del curso con los tres términos de nuestra propuesta: pasadas dobles (compactación, lo que nos explicó Rafa), pago a operadores con jornadas legales, y cultivo perdido. Al poner todo en pesos, J se lee como el costo de la cosecha.}
+\end{frame}

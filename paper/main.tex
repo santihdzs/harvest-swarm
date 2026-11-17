@@ -3,7 +3,7 @@
 \usepackage[margin=1in]{geometry}
 
 % Language
-\usepackage[spanish]{babel}
+\usepackage[spanish,es-noindentfirst]{babel}
 
 % Math and algorithms
 \usepackage{amsmath,amssymb,amsthm,esint}  % For both in-line and equation mode
@@ -40,13 +40,13 @@
 % Appendix
 \usepackage{appendix} 
 
-\usepackage{natbib}
+\usepackage[numbers,sort&compress]{natbib}
 \usepackage{comment}
 
 % Tikz figures
 \usepackage{tikz}
 \newcommand{\ImageWidth}{14cm} 
-\usetikzlibrary{decorations.pathreplacing,positioning, arrows.meta} 
+\usetikzlibrary{decorations.pathreplacing,positioning, arrows.meta, babel}
 
 % Fancy headers and footnotes
 \usepackage{fancyhdr}
@@ -101,10 +101,11 @@
 
 % References (comment whole section out if there are none.)
 \addcontentsline{toc}{section}{Referencias}
-\bibliographystyle{apalike}
+\bibliographystyle{unsrtnat}
 \bibliography{references}
 
-\appendix
+\begin{appendices}
 \input{appendices/appendix}
+\end{appendices}
 
 \end{document}

@@ -1,0 +1,18 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Escenarios de conflicto: con reservas espacio-temporales y solo con el escudo de reglas. Cero colisiones en todos los casos; sin reservas el cruce estrecho entra en livelock.}
+\label{tab:conflicts}
+\begin{tabular}{lrrrr}
+\hline
+escenario & modo & colisiones & bloqueos del escudo & ticks \\
+\hline
+A narrow crossing & reservas & 0 & 0 & 65 \\
+A narrow crossing & solo escudo & 0 & 1395 & 700 \\
+B gate rush & reservas & 0 & 0 & 454 \\
+B gate rush & solo escudo & 0 & 1 & 449 \\
+C headland follow & reservas & 0 & 0 & 84 \\
+C headland follow & solo escudo & 0 & 0 & 84 \\
+\hline
+\end{tabular}
+\end{table}

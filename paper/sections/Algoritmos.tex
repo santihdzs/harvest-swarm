@@ -1,0 +1,66 @@
+\section{Línea base clásica}\label{sec:clasica}
+
+Seguimos el orden que recomienda la guía: reglas, luego búsqueda, luego cobertura y por último coordinación. Ninguna parte aprendida se construyó antes de que esta línea base pasara todas sus pruebas.
+
+\subsection{Cobertura}
+Cada cosechadora recibe una banda de filas contiguas con el mismo grano esperado (sumas prefijas del mapa de rendimiento, $O(RC)$), para que todas terminen al mismo tiempo y trabajen separadas. Dentro de su banda aplicamos la descomposición celular boustrophedon \citep{choset2000coverage} sobre la cuadrícula. Un \emph{segmento} es una corrida máxima de celdas transitables de una fila. Los segmentos de filas consecutivas que se traslapan uno a uno forman una celda, y una bifurcación o unión (un evento de obstáculo) la cierra ($O(RC)$). Las celdas se recorren de forma voraz, entrando por la esquina más cercana a la posición actual ($O(K^2)$ para $K$ celdas). Cada celda se barre carril por carril alternando el sentido, y los carriles se unen con A$^*$. Como una celda de la cuadrícula es una pasada, las únicas pasadas dobles de una cosechadora están en esas uniones. Cada zona empieza por la esquina más cercana a la puerta, para que el pasillo de rastrojo hacia el silo se abra primero.
+
+\subsection{Búsqueda de caminos}
+A$^*$ \citep{hart1968astar} con costo 1 por paso y costo 6 sobre cultivo en pie para los carros, lo que los mantiene sobre el rastrojo. Para varios agentes usamos A$^*$ cooperativo espacio-temporal con ventana \citep{silver2005cooperative} (algoritmo~\ref{alg:sta}). Los estados son $(i,t)$. Una tabla de reservas guarda los vértices $(t,i)$ y las aristas $(t,i,j)$ de las cosechadoras (su ruta futura es conocida) y de los planes de los otros carros dentro de una ventana $W=24$. Pasada la ventana el tiempo se colapsa y la búsqueda termina como A$^*$ estático. Como heurística usamos la distancia exacta estática a la meta (la \emph{true-distance heuristic} de \citeauthor{silver2005cooperative}), calculada con Dijkstra sobre el grafo invertido en $O(N\log N)$ por meta, con peso 1.5. Esto bajó el tiempo por decisión del experto de 1.53~s a 0.25~s frente a la heurística Manhattan, que se debilita cuando el cultivo cuesta 6.
+
+\begin{algorithm}[H]
+\caption{A$^*$ espacio-temporal con reservas (WHCA$^*$)}\label{alg:sta}
+\begin{algorithmic}[1]
+\REQUIRE inicio $s$, meta $g$, tiempo $t_0$, reservas $V,E$, ventana $W$, heurística $h$
+\STATE $OPEN\leftarrow\{(s,t_0)\}$, $g(s,t_0)=0$
+\WHILE{$OPEN\neq\emptyset$}
+	\STATE $(u,t)\leftarrow\arg\min_{OPEN} g+h$
+	\IF{$u=g$ \AND $(t+1,g)\notin V$} \RETURN camino reconstruido \ENDIF
+	\FORALL{$v\in\{u\}\cup N(u)$, $v$ transitable}
+		\IF{$t+1\le t_0+W$ \AND ($(t+1,v)\in V$ \OR $(t,v,u)\in E$)} \STATE \textbf{continue} \COMMENT{vértice reservado o intercambio} \ENDIF
+		\STATE clave $\leftarrow (v,\ t+1 \text{ si } t+1\le t_0+W \text{ si no } -1)$
+		\STATE relajar $g$ con costo $1$ (espera o rastrojo) o $c_{\text{cultivo}}$
+	\ENDFOR
+\ENDWHILE
+\RETURN A$^*$ estático \COMMENT{respaldo; el escudo sigue garantizando seguridad}
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{El escudo de reglas}
+Los planificadores pueden equivocarse y una política aprendida puede proponer cualquier cosa. Por eso todo movimiento conjunto pasa por un resolutor central (\texttt{rules.resolve}): primero las cosechadoras y después los carros, con prioridad servir $>$ silo $>$ resto. Rechaza propuestas fuera del mapa, sobre obstáculos, de más de un paso o sin combustible. Luego itera hasta un punto fijo bloqueando conflictos de vértice e intercambios, y finalmente rompe ciclos de rotación ($O(A^2)$ por tick con $A\le 10$ agentes). Una propuesta rechazada se convierte en espera y se registra como \texttt{AccountabilityRecord} con la restricción violada. Una auditoría independiente (\texttt{joint\_move\_valid}) revisa cada tick comprometido.
+
+\subsection{Despacho y subasta}
+Todas las reglas puntúan el mismo conjunto de candidatos con las mismas 18 características (llenado de la cosechadora, tiempo para llenarse calculado sobre su ruta, ETA por la ruta planeada del carro, holgura, llenado del carro, ETA del rival más rápido, etc.). Esto las hace intercambiables entre sí y con los métodos aprendidos.
+\begin{itemize}
+	\item \textbf{Más cercana} (la línea base de la propuesta): atiende a la cosechadora más cercana que ya pidió descarga (llenado $\ge$ 60\,\% o detenida) y va al silo al pasar del 85\,\%.
+	\item \textbf{Más llena}: igual, pero atiende a la más llena.
+	\item \textbf{Llenado más próximo} (predictiva): atiende a la que se llenará primero si el carro alcanza a llegar antes.
+	\item \textbf{Subasta} (la de la propuesta, \citealp{dias2006market,lagoudakis2005auction}): cada solicitud se subasta, todos los carros, ocupados o no, ofertan su llegada estimada (tiempo hasta quedar libres más el viaje), gana la llegada más temprana, y un carro libre atiende la solicitud más urgente que gane. Cuesta $O(H\cdot C)$ por decisión.
+\end{itemize}
+
+\subsection{Experto de \emph{rollout}}
+Para medir cuánto se puede mejorar sobre las reglas, el experto evalúa cada acción candidata clonando la simulación, aplicando la acción y simulando la regla base hasta terminar. Elige la de menor $J$. Con dinámica determinista y \emph{rollouts} completos se cumple la propiedad de mejora de costo de \citet{bertsekas1997rollout}: nunca es peor que su política base. Lo probamos primero con horizonte truncado de 300 ticks y una proyección de la cola; fue ruidoso y en una semilla resultó 36\,\% peor que la base, así que lo descartamos (bitácora de decisiones, apéndice~\ref{app:decisiones}). Cuesta $O(A\cdot T_{\text{rest}})$ simulaciones por decisión, alrededor de 1~s.
+
+\subsection{Complejidad}
+\begin{table}[H]
+\centering\small
+\caption{Complejidad de la pila clásica. $N=RC$ celdas, $W$ ventana, $A$ agentes, $H$ cosechadoras, $C$ carros, $K$ celdas de la descomposición, $L$ largo de ruta.}\label{tab:complejidad}
+\begin{tabular}{lll}
+\toprule
+componente & algoritmo & costo \\
+\midrule
+partición en bandas & sumas prefijas & $O(N)$ \\
+descomposición boustrophedon & barrido de segmentos & $O(N)$ \\
+orden de celdas & voraz por esquina de entrada & $O(K^2)$ \\
+uniones de carriles & A$^*$ estático & $O(N\log N)$ por unión \\
+heurística exacta & Dijkstra en grafo invertido & $O(N\log N)$ por meta \\
+movimiento de carros & WHCA$^*$ & $O(NW\log(NW))$ por (re)plan \\
+escudo & punto fijo + ciclos & $O(A^2)$ por tick \\
+características de despacho & ETA y tiempo para llenarse & $O(HC + HL)$ por decisión \\
+subasta & una ronda secuencial & $O(HC)$ por decisión \\
+experto \emph{rollout} & $A$ simulaciones completas & $O(A\,T_{\text{rest}})$ ticks por decisión \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+MAPF óptimo es NP-difícil \citep{yu2013intractability}. Por eso el A$^*$ cooperativo cambia optimalidad por tiempo polinomial, y la garantía de seguridad no depende del planificador sino del escudo. Los escenarios de conflicto (sección~\ref{sec:resultados}) muestran el papel de cada pieza: sin reservas, el escudo mantiene la seguridad pero un cruce estrecho entra en \emph{livelock}; con reservas, el mismo cruce se resuelve sin una sola intervención del escudo.

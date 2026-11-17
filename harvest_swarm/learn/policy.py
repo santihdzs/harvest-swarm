@@ -16,10 +16,20 @@ from .nets import Actor
 MODEL_DIR = ROOT / "models"
 
 
+def resid_choice(scores: np.ndarray, x: np.ndarray, margin: float) -> int:
+    """regret head: scores are predicted gains over the base rule's pick (thousand mxn).
+    deviate from the rule only when the best predicted gain clears the margin."""
+    base = int(np.argmax(x[:, 17]))
+    best = int(np.argmax(scores))
+    return best if scores[best] - scores[base] > margin else base
+
+
 class LearnedPolicy:
-    def __init__(self, actor: Actor, name: str = "learned"):
+    def __init__(self, actor: Actor, name: str = "learned", head: str = "policy", margin: float = 0.0):
         self.actor = actor.eval()
         self.name = name
+        self.head = head
+        self.margin = margin
 
     @torch.no_grad()
     def scores(self, x: np.ndarray) -> np.ndarray:
@@ -30,7 +40,8 @@ class LearnedPolicy:
     def decide(self, sim, c):
         acts, x = features(sim, c)
         s = self.scores(x)
-        i, guarded = liveness_guard(acts, x, int(np.argmax(s)), s)
+        pick = resid_choice(s, x, self.margin) if self.head == "regret" else int(np.argmax(s))
+        i, guarded = liveness_guard(acts, x, pick, s)
         if guarded:
             sim.m["liveness_overrides"] = sim.m.get("liveness_overrides", 0) + 1
         return acts[i]
@@ -54,5 +65,5 @@ def load_actor(name: str) -> tuple[Actor, dict]:
 
 def load_learned(cfg: dict, model: str = "dagger_attn", **_):
     torch.set_num_threads(1)
-    actor, _ = load_actor(model)
-    return LearnedPolicy(actor, name=model)
+    actor, meta = load_actor(model)
+    return LearnedPolicy(actor, name=model, head=meta.get("head", "policy"), margin=float(meta.get("margin", 0.0)))

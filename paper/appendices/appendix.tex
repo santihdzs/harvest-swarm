@@ -1,7 +1,95 @@
-\begin{appendices}
-\addcontentsline{toc}{section}{Apéndice}
-% \input{appendices/ap-a}  % placeholder, create ap-a.tex before enabling
-% \input{appendices/ap-b}  % placeholder, create ap-b.tex before enabling
-% \input{appendices/ap-c}  % placeholder, create ap-c.tex before enabling
+\section{Bitácora de decisiones de diseño}\label{app:decisiones}
 
-\end{appendices}
+\begin{longtable}{p{4.2cm}p{4.2cm}p{6.6cm}}
+\toprule
+decisión & alternativas & por qué se rechazaron \\
+\midrule
+\endhead
+núcleo propio en Python con NumPy/SciPy & Mesa; núcleo vectorizado & Mesa agrega costo sin aportar la resolución en dos fases con escudo; vectorizar el escudo y el A$^*$ sacrifica claridad. Una corrida ajustada tarda unos 0.4~s \\
+celda = 12.2~m = una pasada & celdas de 1~m; unidades arbitrarias & una celda por pasada hace exacta la cobertura y convierte celdas en hectáreas, kilogramos y horas \\
+$\Delta t=3$~s con ticks de permanencia & tiempo continuo; eventos & conserva los conflictos de vértice e intercambio por tick y la razón 2:1 entre cortar y acarrear \\
+silo fuera de la cuadrícula con tiempo de camino & silo como celda & 3~km de camino serían 250 celdas vacías; así la distancia es una variable continua \\
+$J$ en pesos con pesos con fuente & pesos sin unidades ajustados a mano & pesos justificables, términos comparables, $J$ legible como costo \\
+transferencia por adyacencia 4 con tope de flujo & alineación del sinfín; solo descarga detenida & es la regla del curso; con $\mu\to\infty$ se reduce a ella (probado) \\
+descarga en movimiento & detenerse siempre & es la práctica con Machine Sync \\
+escudo central y auditoría & confiar en los planificadores & seguridad por construcción para cualquier política; 0 colisiones en todas las corridas, incluso con despacho aleatorio \\
+WHCA$^*$ con reservas & CBS, PBS & replaneación en línea con metas móviles; el peor caso exponencial de CBS no cabe. Evidencia: el cruce estrecho se resuelve con reservas y entra en \emph{livelock} sin ellas \\
+heurística exacta con peso 1.5 & Manhattan con peso 1 & 6x más rápido por decisión del experto y $J$ ligeramente mejor \\
+bandas de rendimiento igual + boustrophedon & DARP; espiral; campo compartido & bandas separan a las cosechadoras y terminan juntas; la descomposición evita pasadas dobles \\
+aprendizaje solo en épocas de despacho & control aprendido por tick & el aprendiz no debe ser responsable de la seguridad; 50 a 300 decisiones por corrida \\
+\emph{rollout} completo como experto & \emph{rollout} truncado; MILP o CP-SAT & el truncado fue ruidoso (una semilla 36\,\% peor que la base); el completo garantiza mejora; un MILP tendría que linealizar el viaje espacio-temporal \\
+objetivos suaves AggreVaTe & etiquetas duras & BC con etiquetas duras validó en 219k MXN y DAgger iteración 1 en 1.39M (bloqueos) \\
+guardia de vivacidad & sin guardia & el escudo garantiza seguridad, no vivacidad; el guardia es clásico, se registra y nunca se activa con las reglas \\
+característica residual (elección de la regla) & aprender desde cero & sin ella, DAgger y MAPPO solo empataban a la regla y DAgger empeoraba en iteraciones tardías \\
+mejor iteración de DAgger en validación & última iteración & la garantía de DAgger es para la mejor política de la secuencia; la última validó 49\,\% peor que la mejor \\
+actor de atención & MLP & tamaño variable y candidatos que se ven entre sí; el MLP se reporta en el ensayo \\
+MAPPO con crítico centralizado & PPO independiente; Q-learning tabular & recompensa de equipo cooperativa (CTDE); la guía advierte que Q-learning es frágil \\
+GPHH sembrada con las reglas & población aleatoria & arranca sin ser peor que las reglas; semillas rotativas evitan el sobreajuste \\
+árbol de selección de profundidad 4 & selector neuronal & legible como reglas si-entonces \\
+turnos con guion de NemoClaw & herramienta HTTP del sandbox al anfitrión & el acceso del sandbox al anfitrión no está documentado de punta a punta; así se conserva la salida denegada por defecto \\
+sobre con CRC sobre el cuerpo & JSON canónico en ambos lados; protobuf & verificación exacta sin reimplementar la serialización; protobuf agrega otra cadena de herramientas \\
+pipeline integrado de Unity, mallas procedurales & URP con paquetes de modelos & sin dependencias de paquetes y control total del estilo; diseños originales \\
+interpolar, no extrapolar & estimación de posición & extrapolar mostraría máquinas donde la simulación nunca las puso \\
+\bottomrule
+\end{longtable}
+
+\section{Registro de riesgos}\label{app:riesgos}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{p{4cm}lX}
+\toprule
+riesgo & prob./impacto & mitigación \\
+\midrule
+integración Python--Unity & alta/alta & un solo contrato versionado con CRC; repetición JSON como respaldo; validación 2D primero \\
+política aprendida que viola reglas o bloquea & media/alta & aprende solo el despacho; escudo, guardia de vivacidad y auditoría \\
+ganancias de ML pequeñas o que no generalizan & alta/media & líneas base fuertes, experto para medir el margen, familias no vistas, estadística pareada, reporte honesto \\
+NemoClaw no instalable en la sesión & alta/media (bono) & código de integración, supervisor de reglas con la misma API y degradación registrada; pasos exactos para el equipo \\
+parámetros no validados & media/media & cada número con fuente o marcado como supuesto; barridos de sensibilidad \\
+presupuesto de cómputo & media/media & heurística exacta (6x), imitación en vez de RL desde cero, caché por hash \\
+resultados no reproducibles & baja/alta & semillas por rol, YAML versionado, \texttt{uv.lock}, un solo comando \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Glosario}\label{app:glosario}
+\begin{table}[H]
+\centering\small
+\caption{Términos usados de forma consistente en código, documentos, reporte y presentación.}\label{tab:glosario}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+término & significado \\
+\midrule
+agente & entidad que decide en el modelo, con estado $x_k(t)$ y acciones \\
+robot & concepto de la ontología (CORA Robot) que un agente instancia \\
+objeto de Unity & GameObject que dibuja a un agente; solo interpola telemetría \\
+componente de software & módulo del programa (world, sim, decision, learn, hh, supervisor, telemetry, bridge, unity) \\
+máquina & el vehículo físico (S7~700, 8R + Kinze 1121) \\
+política & función de decisión del despacho \\
+escudo & resolutor central que hace cumplir las reglas físicas \\
+corrida & una semilla de una configuración \\
+familia & especificación del generador de escenarios \\
+época de decisión & momento en que un carro libre pide una acción \\
+sombrear & seguir a la misma cosechadora descargando en movimiento conforme produce \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Créditos de recursos}\label{app:creditos}
+Fuente Nunito, de The Nunito Project Authors, bajo la SIL Open Font License 1.1 (\url{https://github.com/googlefonts/nunito}). Paleta de colores derivada de ColorBrewer Set3 (Apache 2.0). Todas las mallas, sombreadores y efectos de la visualización son originales del equipo y se generan por código. Bibliotecas: Python, NumPy, SciPy, Matplotlib, pandas, scikit-learn, PyTorch, DEAP, websockets, PyYAML, uv y Unity 6.
+
+\section{Instrucciones de ejecución}\label{app:ejecucion}
+\begin{lstlisting}
+uv sync                      # Python 3.12 y dependencias fijadas
+uv run pytest -q             # una prueba por regla fisica, J, planificadores, esquema
+uv run harvest-swarm run --config scenarios/train_tight.yaml --seed 10000 --policy auction
+uv run harvest-swarm reproduce          # todos los experimentos, tablas y figuras
+RETRAIN=1 uv run harvest-swarm reproduce  # reentrena todos los modelos (~2 h, 10 nucleos)
+uv run harvest-swarm serve              # puente en vivo para Unity
+open unity/HarvestSwarm/Build/HarvestSwarm.app
+scripts/setup_nemoclaw.sh               # sandbox del supervisor (bono)
+\end{lstlisting}
+
+\section{Propuesta de reparto de módulos}\label{app:duenos}
+Es una propuesta que el equipo puede cambiar. Santiago Hernández Senosiain: arquitectura, núcleo de simulación y aprendizaje. Luis Hubert Madrian Valero: cobertura, búsqueda de caminos y pruebas. Enzo Quiroz Monter: despacho, subasta, experto e hiperheurísticas. Gabriel Cubas Cabrera: visualización en Unity y puente. Axel Omar Lugo Aguilera: telemetría, ontología, ética y supervisor con NemoClaw.
+
+\input{appendices/autoevaluacion}

@@ -30,6 +30,7 @@ from .agents import OFF_GRID, CombineHarvester, GrainCartTractor, Operator, Stat
 from .rules import R_LABOR, joint_move_valid, resolve, transfer_amount
 
 EPS = 1e-6
+DEADLOCK_TICKS = 12
 TIMED = (State.REFUELING, State.CREW_CHANGE, State.BROKEN, State.SAFE_HOLD)
 H_IDLE = (State.FULL, State.BLOCKED, State.UNLOADING, State.FINISHED)
 
@@ -347,12 +348,16 @@ class Simulation:
         fixed = {a.pos: a.id for a in self.agents if a.on_grid and a.id not in props}
         final, blocked = resolve(f, props, [h.id for h in self.harvesters], fixed)
         self._log_blocks(blocked)
-        for h in self.harvesters:
+        for k, h in enumerate(self.harvesters):
             if h.id in final and final[h.id] != h.pos:
                 self._move(h, final[h.id])
                 moved.add(h.id)
+                h.blocked = 0
             elif h.id in props:
                 h.state = State.BLOCKED
+                h.blocked += 1
+                if h.blocked >= DEADLOCK_TICKS + 4 * k:
+                    self._sidestep_harvester(h)
 
         # phase b: carts
         props = {}
@@ -366,12 +371,16 @@ class Simulation:
         prio = sorted(props, key=lambda i: (self.by_id[i].task != "serve", self.by_id[i].task != "silo", i))
         final, blocked = resolve(f, props, prio, fixed)
         self._log_blocks(blocked)
-        for c in self.carts:
+        for k, c in enumerate(self.carts):
             if c.id in final and final[c.id] != c.pos:
                 self._move(c, final[c.id])
                 moved.add(c.id)
+                c.blocked = 0
             elif c.id in props:
                 c.replan_at = self.t + 1          # blocked: replan next tick
+                c.blocked += 1
+                if c.blocked >= DEADLOCK_TICKS + 3 * k:
+                    self._sidestep_cart(c)
 
         after = {a.id: a.pos for a in self.agents}
         errs = joint_move_valid(f, before, after)
@@ -392,6 +401,41 @@ class Simulation:
             self.cell_events = []
         self.t += 1
         self._check_done()
+
+    # deadlock breaking: the shield guarantees safety, not progress. an agent whose
+    # moves keep being rejected steps aside to a free neighbour and then resumes.
+
+    def _free_side(self, a, avoid: set[int]) -> int | None:
+        f = self.field
+        best = None
+        for v in f.nbrs[a.pos]:
+            if f.kind[v] == CellKind.OBSTACLE or v in self.occ or v == f.gate or v in avoid:
+                continue
+            score = (f.kind[v] == CellKind.CROP,)
+            if best is None or score < best[0]:
+                best = (score, v)
+        return None if best is None else best[1]
+
+    def _sidestep_harvester(self, h: CombineHarvester) -> None:
+        ahead = set()
+        for o in self.harvesters:
+            if o is not h and o.on_grid:
+                ahead.update(o.route[o.route_i:o.route_i + 4])
+        v = self._free_side(h, ahead)
+        if v is None:
+            return
+        h.route = h.route[:h.route_i] + [v, h.pos] + h.route[h.route_i:]
+        h.blocked = 0
+        self._account("engine", h.id, "deadlock", "SIDESTEP", f"blocked {DEADLOCK_TICKS}+ ticks, steps aside to cell {v}")
+
+    def _sidestep_cart(self, c: GrainCartTractor) -> None:
+        v = self._free_side(c, self._route_ahead(None))
+        if v is None:
+            return
+        self.plans[c.id] = (self.t, [c.pos, v, v])
+        c.replan_at = self.t + 3
+        c.blocked = 0
+        self._account("engine", c.id, "deadlock", "SIDESTEP", f"blocked {DEADLOCK_TICKS}+ ticks, steps aside to cell {v}")
 
     # harvester behaviour
 

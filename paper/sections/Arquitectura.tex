@@ -1,0 +1,46 @@
+\section{Arquitectura y contrato de interfaz}\label{sec:arquitectura}
+
+Elegimos la arquitectura más simple que responde la pregunta: Python es el cerebro (simulación y decisiones) y Unity solo dibuja y envía controles. No hay React, Node ni servicios extra, porque la guía advierte que esa pila fue la de mayor riesgo de integración. La figura~\ref{fig:arquitectura} muestra los módulos y sus dependencias.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+	box/.style={draw=loomink, rounded corners=3pt, fill=#1, minimum width=2.6cm, minimum height=0.9cm, align=center, font=\footnotesize},
+	box/.default={white}, arr/.style={-{Stealth[length=2mm]}, draw=loomink, thick}]
+	\node[box={loomaccent!25}] (world) at (0,0) {\textbf{world}\\campo, mapas, familias};
+	\node[box={loomaccent!25}] (sim) at (3.6,0) {\textbf{sim}\\transición, escudo,\\agentes, LFT};
+	\node[box={loomaccent!25}] (decision) at (7.2,0) {\textbf{decision}\\cobertura, A$^*$ esp.-temp.,\\despacho, subasta, rollout};
+	\node[box={loomaccent!12}] (learn) at (7.2,-2) {\textbf{learn}\\DAgger, MAPPO};
+	\node[box={loomaccent!12}] (hh) at (10.6,-2) {\textbf{hh}\\GPHH, selección};
+	\node[box={loomaccent!12}] (sup) at (10.6,0) {\textbf{supervisor}\\directivas tipadas};
+	\node[box={orange!25}] (nemo) at (10.6,2.1) {sandbox OpenShell\\OpenClaw (NemoClaw)};
+	\node[box={blue!12}] (tele) at (3.6,-2) {\textbf{telemetry}\\esquema, CRC, $J$,\\AccountabilityRecord};
+	\node[box={blue!12}] (bridge) at (0,-2) {\textbf{bridge}\\WebSocket};
+	\node[box={green!20}] (unity) at (0,-4) {\textbf{Unity}\\render y control};
+	\node[box={blue!6}] (logs) at (3.6,-4) {registros JSONL,\\repeticiones};
+	\draw[arr] (world) -- (sim);
+	\draw[arr] (decision) -- node[above, font=\scriptsize]{acciones} (sim);
+	\draw[arr] (learn) -- (decision);
+	\draw[arr] (hh) -- (decision);
+	\draw[arr] (sup) -- (decision);
+	\draw[arr, dashed] (sup) -- node[right, font=\scriptsize]{un turno por CLI} (nemo);
+	\draw[arr] (sim) -- (tele);
+	\draw[arr] (tele) -- (bridge);
+	\draw[arr] (tele) -- (logs);
+	\draw[arr, <->] (bridge) -- node[left, font=\scriptsize]{v1.2.0} (unity);
+	\draw[arr, dashed] (logs) -- node[above, font=\scriptsize]{repetición} (unity);
+\end{tikzpicture}
+\caption{Arquitectura. Morado: núcleo y decisiones. Azul: telemetría y puente. Naranja: sandbox externo. Verde: visualización. Solo el escudo dentro de \texttt{sim} escribe posiciones. Todas las capas de decisión proponen acciones del mismo conjunto.}\label{fig:arquitectura}
+\end{figure}
+
+\paragraph{Módulos.} \texttt{world} (campo, \texttt{SemanticMapCell}, cargadores YAML y GeoJSON, generador de escenarios), \texttt{sim} (transición, reglas y escudo, agentes, modelo laboral), \texttt{decision} (cobertura, A$^*$ y A$^*$ espacio-temporal, despacho, subasta, experto \emph{rollout}), \texttt{learn} (entorno semi-MDP, actor y crítico, entrenadores), \texttt{hh}, \texttt{supervisor}, \texttt{telemetry} (esquema, $J$, cuadros para Unity) y \texttt{bridge}. Unity es un proyecto aparte que solo conoce el contrato.
+
+\paragraph{Por qué un núcleo propio y no Mesa.} La propuesta mencionaba Mesa \citep{kazil2020mesa,terhoeven2025mesa3}. Su planificador y sus objetos agregan costo sin aportar lo que necesitamos: nuestra transición es una resolución en dos fases con escudo, no una activación en orden aleatorio, y el aprendizaje requiere miles de episodios. Una corrida de la familia ajustada (3 cosechadoras, 2 carros, 2\,700 ticks) toma unos 0.4~s.
+
+\paragraph{Contrato de interfaz.} Cada mensaje, en ambos sentidos, es un sobre \texttt{\{v, type, seq, crc, body\}}, donde \texttt{crc} es el CRC-32 de los bytes UTF-8 exactos de \texttt{body}. Llevar el cuerpo como cadena permite verificarlo byte a byte sin reimplementar la serialización JSON de Python en C\#. Los mensajes del servidor son \texttt{hello}, \texttt{field} (encabezado del campo), \texttt{frame} (agentes, celdas que cambiaron y métricas en vivo) y \texttt{summary}. Los de Unity son \texttt{start} (parámetros del escenario, todos validados y acotados) y \texttt{control} (velocidad, pausa).
+
+\paragraph{Mensajes perdidos.} Un CRC o versión incorrectos, o un hueco en \texttt{seq}, cuentan como mensaje perdido. En Unity, si no llegan cuadros en 2~s, cada máquina conserva su última pose (sin extrapolar) y se muestra un aviso. Si el puente no responde al inicio, Unity reproduce las corridas grabadas. Dentro de la simulación, un comando de despacho perdido o corrupto (inyectado con \texttt{comm.drop\_prob}) lleva al carro a \texttt{SAFE\_HOLD} durante \texttt{hold\_ticks} y luego pide otra decisión. Cada caso se registra.
+
+\paragraph{Registros.} Cada corrida escribe un manifiesto (versión del esquema, hash de configuración, semilla, mapeo ontológico), \texttt{telemetry.jsonl} (un \texttt{TelemetryRecord} por agente y tick: versión, secuencia, tiempo, agente, clase, pose, estado, intención, carga, combustible y \emph{checksum}), \texttt{accountability.jsonl} y la repetición para Unity.
+
+\paragraph{Reproducibilidad.} Todos los parámetros viven en YAML versionado, con herencia (\texttt{extends}). Las semillas están separadas por rol (entrenamiento 0--9\,999, validación 20\,000--20\,004, prueba 10\,000--10\,019). Los resultados se guardan en caché por hash de configuración, política y semilla. Un solo comando (\texttt{uv run harvest-swarm reproduce}) corre pruebas, experimentos, tablas y figuras en una máquina limpia, con dependencias fijadas en \texttt{uv.lock}.
