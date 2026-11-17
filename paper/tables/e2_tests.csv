@@ -7,11 +7,11 @@ mediano,GPHH,20,+0.0\%,+0.0\%,1,0.00,
 mediano,aprendida (DAgger+MAPPO),20,+2.9\%,-18.2\%,1,0.32,
 mediano,oráculo (rollout),20,-13.8\%,-64.5\%,9.35e-05,-2.61,*
 ajustado,más llena,20,+5.1\%,+13.3\%,0.0142,1.07,*
-ajustado,llenado más próximo,20,+4.3\%,+10.6\%,0.107,0.74,
-ajustado,subasta,20,+2.7\%,+10.6\%,0.533,0.58,
+ajustado,llenado más próximo,20,+4.3\%,+10.6\%,0.104,0.74,
+ajustado,subasta,20,+2.7\%,+10.6\%,0.515,0.58,
 ajustado,HH de selección,20,+0.0\%,+0.0\%,1,0.00,
 ajustado,GPHH,20,+0.0\%,+0.0\%,1,0.00,
-ajustado,aprendida (DAgger+MAPPO),20,+3.4\%,+6.1\%,0.577,0.59,
+ajustado,aprendida (DAgger+MAPPO),20,+3.4\%,+6.1\%,0.558,0.59,
 ajustado,oráculo (rollout),10,-11.3\%,-19.6\%,0.0762,-3.10,
 agrupado,más llena,20,+1.7\%,+10.5\%,1,0.50,
 agrupado,llenado más próximo,20,+7.1\%,+13.6\%,0.0118,1.07,*
@@ -21,7 +21,7 @@ agrupado,GPHH,20,+0.0\%,+0.0\%,1,0.00,
 agrupado,aprendida (DAgger+MAPPO),20,+6.8\%,-11.0\%,0.000628,1.16,*
 agrupado,oráculo (rollout),10,-12.0\%,-45.8\%,0.0762,-2.80,
 en L,más llena,20,+5.4\%,+13.1\%,0.0232,1.11,*
-en L,llenado más próximo,20,+5.8\%,+11.2\%,0.184,0.72,
+en L,llenado más próximo,20,+5.8\%,+11.2\%,0.179,0.72,
 en L,subasta,20,+2.1\%,+9.6\%,1,0.29,
 en L,HH de selección,20,+0.0\%,+0.0\%,1,0.00,
 en L,GPHH,20,+0.0\%,+0.0\%,1,0.00,
@@ -43,8 +43,8 @@ zanja*,aprendida (DAgger+MAPPO),20,+3.3\%,+0.8\%,1,0.49,
 zanja*,oráculo (rollout),10,-10.6\%,-23.9\%,0.0762,-2.61,
 lejano*,más llena,20,+5.0\%,+12.3\%,0.0349,0.92,*
 lejano*,llenado más próximo,20,+6.9\%,+12.3\%,0.000877,1.31,*
-lejano*,subasta,20,+2.9\%,+9.9\%,0.695,0.55,
+lejano*,subasta,20,+2.9\%,+9.9\%,0.671,0.55,
 lejano*,HH de selección,20,+0.0\%,+0.0\%,1,0.00,
 lejano*,GPHH,20,+0.0\%,+0.0\%,1,0.00,
-lejano*,aprendida (DAgger+MAPPO),20,+3.8\%,+6.0\%,0.204,0.65,
-lejano*,oráculo (rollout),5,-8.5\%,-14.2\%,1,-2.34,
+lejano*,aprendida (DAgger+MAPPO),20,+3.8\%,+6.0\%,0.198,0.65,
+lejano*,oráculo (rollout),10,-7.6\%,-14.9\%,0.0762,-2.11,

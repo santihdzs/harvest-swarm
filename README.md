@@ -26,7 +26,7 @@ uv run harvest-swarm run --config scenarios/train_medium.yaml --seed 10000 \
     --policy learned --record --out results/demo/learned
 ```
 
-This writes `manifest.json` (config, hash, ontology), `telemetry.jsonl`, `accountability.jsonl` and `replay.json` (the Unity replay). Policies: `nearest`, `fullest`, `earliest_fill`, `auction`, `rollout`, `learned` (`--model dagger_attn`), `gphh`, `selection_hh`, `random`. Supervisors: `--supervisor rule|llm|llm_local|none`.
+This writes `manifest.json` (config, hash, ontology), `telemetry.jsonl`, `accountability.jsonl` and `replay.json` (the Unity replay). Policies: `nearest`, `fullest`, `earliest_fill`, `auction`, `rollout`, `learned` (`--model dagger_ppo`, the bake-off winner; also `dagger_attn`, `dagger_mlp`, `ppo_attn`), `gphh`, `selection_hh`, `random`. Supervisors: `--supervisor rule|llm|llm_local|none`.
 
 ### 3D viewer (Unity)
 
@@ -40,6 +40,22 @@ Without the bridge, the viewer plays the bundled replays. You can also pass `-re
 ### Bonus: NemoClaw supervisor
 
 `scripts/setup_nemoclaw.sh` installs the OpenShell sandbox and the OpenClaw agent (you run it, because it accepts NVIDIA's notice). After that, `--supervisor llm` uses it. Without the sandbox, the supervisor falls back to the rule supervisor and logs it. See [docs/nemoclaw-tradeoffs.md](docs/nemoclaw-tradeoffs.md).
+
+## Results at a glance
+
+20 fixed test seeds per configuration, paired Wilcoxon tests with Holm correction. Tables are in `paper/tables/`, figures in `paper/figures/`, and the media in `media/`.
+
+| finding | number |
+|---|---|
+| safety across all 3,613 runs | 0 collisions |
+| rollout planner vs nearest-cart rule (proposal baseline) | −10.9 % J, −33.8 % combine idle (72 paired runs) |
+| strategic supervisor under breakdowns + rain | −52 % J vs none (p = 4e-5) |
+| right-sizing the cart fleet | −18 % (tight field) to −32 % (silo 4 km) |
+| learned fleet recommender on never-seen fields | ≤ 0.7 % regret |
+| DAgger / MAPPO / GPHH / selection HH vs nearest | parity (no significant gain); analysis in the paper |
+| local 7B LLM supervisor vs rule supervisor | +21 % J (p = 0.027); NemoClaw degrades to the rule supervisor safely |
+
+Remove `results/runs/` to recompute every run from scratch instead of reading the committed cache.
 
 ## Layout
 
