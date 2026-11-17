@@ -21,7 +21,7 @@ import numpy as np
 
 from ..config import Params, derive
 from ..decision.coverage import plan_coverage
-from ..decision.paths import astar, st_astar
+from ..decision.paths import astar, cost_to_go, hops_along, st_astar
 from ..telemetry.schema import AccountabilityRecord, command_message, telemetry_record, verify
 from ..world.field import CellKind, Field
 from ..world.maps import build_field
@@ -58,8 +58,14 @@ class Simulation:
         self._cap_cache: dict[float, int] = {}
         f, p = self.field, self.p
         self.initial_kg = float(f.yield_kg.sum())
+        self.initial_yield = f.yield_kg.copy()
+        self.n_crop0 = f.crop_remaining()
+        self.frames: list[dict] = []
+        self.cell_events: list = []
+        self.metrics_every = int(cfg["sim"].get("frame_metrics_every", 10))
         self.request_frac = float(cfg["policy"]["request_frac"])
         self.lookahead = int(cfg["planning"]["follow_lookahead"])
+        self.astar_weight = float(cfg["planning"].get("astar_weight", 1.0))
 
         nh, nc = int(cfg["fleet"]["harvesters"]), int(cfg["fleet"]["carts"])
         routes, self.zones = plan_coverage(f, nh)
@@ -84,6 +90,7 @@ class Simulation:
             self._harvest_cell(h, h.pos)
             f.passes[h.pos] += 1
         self.plans: dict[str, tuple[int, list[int]]] = {}
+        self._travel_cache, self._travel_key = {}, -1
         self.silo_queue: list[str] = []
         self.silo_busy: str | None = None
         self.m = {"collisions": 0, "shield_blocks": 0, "shield_by_rule": {}, "delivered_kg": 0.0,
@@ -201,11 +208,25 @@ class Simulation:
         cells = np.asarray(cells)
         return float(f.yield_kg[cells][f.kind[cells] == CellKind.CROP].sum())
 
+    def travel_ticks(self, src: int, goal: int) -> float:
+        """ticks a cart needs from src to goal on its planned (crop-avoiding) route.
+        one dijkstra per goal and tick, cached."""
+        if src == goal:
+            return 0.0
+        key = (goal, self.t)
+        if self._travel_key != key[1]:
+            self._travel_cache, self._travel_key = {}, key[1]
+        pred = self._travel_cache.get(goal)
+        if pred is None:
+            pred = cost_to_go(self.field, goal, self.p.crop_cell_cost, predecessors=True)[1]
+            self._travel_cache[goal] = pred
+        return float(hops_along(pred, src, goal) * self.p.cart.ticks_per_cell_move)
+
     def cart_eta(self, c: GrainCartTractor, cell: int) -> float:
         if not c.on_grid:
             base = c.timer + (self._road_ticks() if c.off_phase in ("out", "queue", "unload") else 0)
-            return base + self.field.manhattan(self.field.gate, cell) * self.p.cart.ticks_per_cell_move
-        return self.field.manhattan(c.pos, cell) * self.p.cart.ticks_per_cell_move
+            return base + self.travel_ticks(self.field.gate, cell)
+        return self.travel_ticks(c.pos, cell)
 
     def silo_cycle_ticks(self, load_kg: float) -> float:
         return 2 * self._road_ticks() + load_kg / self.p.silo_unload_kg_tick
@@ -353,6 +374,9 @@ class Simulation:
             for a in self.agents:
                 self.records.append(telemetry_record(self.seq, self.t, self.t * p.dt_s, a))
                 self.seq += 1
+            from ..telemetry.frames import frame
+            self.frames.append(frame(self, self.cell_events, self.t % self.metrics_every == 0))
+            self.cell_events = []
         self.t += 1
         self._check_done()
 
@@ -524,7 +548,8 @@ class Simulation:
                 for tt in range(self.t, self.t + w + 1):
                     vres.add((tt, o.pos))
         vres.discard((self.t, c.pos))
-        path = st_astar(f, c.pos, goal, self.t, vres, eres, window=w, crop_cost=p.crop_cell_cost)
+        path = st_astar(f, c.pos, goal, self.t, vres, eres, window=w, crop_cost=p.crop_cell_cost,
+                        weight=self.astar_weight)
         if path is None:
             path = astar(f, c.pos, goal, crop_cost=p.crop_cell_cost) or [c.pos]
         plan = (self.t, path)
@@ -588,6 +613,8 @@ class Simulation:
                 f.trampled[dst] = True
                 self.m["trampled_kg"] += lost
             a.cooldown = p.cart.ticks_per_cell_move - 1
+        if self.record:
+            self.cell_events.append([dst, int(f.kind[dst]), int(f.passes[dst]), bool(f.trampled[dst])])
 
     def _transfers(self) -> None:
         f = self.field

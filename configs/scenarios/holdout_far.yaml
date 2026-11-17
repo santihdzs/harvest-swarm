@@ -1,0 +1,4 @@
+# never trained on: one cart per combine pair is not enough, silo 4 km
+extends: ../base.yaml
+field: {family: holdout_far, rows: 44, cols: 70, obstacle_frac: 0.04, silo_road_m: 4000, yield_cv: 0.2}
+fleet: {harvesters: 4, carts: 3}

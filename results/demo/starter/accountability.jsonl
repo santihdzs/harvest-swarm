@@ -1,0 +1,16 @@
+{"tick": 0, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "wait:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 1234874246}
+{"tick": 20, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "wait:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 312071379}
+{"tick": 40, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "wait:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 811794465}
+{"tick": 57, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "serve:H0", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 1478988877}
+{"tick": 87, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "wait:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 274400005}
+{"tick": 107, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "wait:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 3980451184}
+{"tick": 127, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "wait:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 1170631905}
+{"tick": 147, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "serve:H0", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 372854655}
+{"tick": 170, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "silo:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 2772669119}
+{"tick": 243, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "wait:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 1465418746}
+{"tick": 244, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "wait:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 848636218}
+{"tick": 245, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "wait:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 2946156620}
+{"tick": 246, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "serve:H0", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 2734562043}
+{"tick": 282, "actor": "auction", "subject": "C0", "kind": "dispatch", "decision": "serve:H0", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 4272372740}
+{"tick": 282, "actor": "engine", "subject": "H0", "kind": "lifecycle", "decision": "EXIT", "rationale": "route complete and tank empty", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 125317413}
+{"tick": 283, "actor": "engine", "subject": "C0", "kind": "dispatch", "decision": "silo:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 734782403}

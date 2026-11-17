@@ -1,0 +1,4 @@
+# never trained on: larger, 4 combines, trapezoid boundary, irrigated yield
+extends: ../base.yaml
+field: {family: holdout_large, rows: 50, cols: 90, shape: trapezoid, obstacle_frac: 0.03, yield_t_ha: 7.5, silo_road_m: 2500, silo_side: east}
+fleet: {harvesters: 4, carts: 3}

@@ -1,0 +1,3 @@
+extends: ../base.yaml
+field: {family: train_medium, rows: 30, cols: 50, obstacle_frac: 0.03, obstacle_layout: scattered, silo_road_m: 1500}
+fleet: {harvesters: 2, carts: 2}

@@ -1,0 +1,3 @@
+extends: ../base.yaml
+field: {family: train_lshape, rows: 40, cols: 60, shape: l_shape, obstacle_frac: 0.02, silo_road_m: 2500, silo_side: random}
+fleet: {harvesters: 3, carts: 2}

@@ -1,0 +1,4 @@
+# never trained on: a drainage ditch with crossings splits the field, silo north, close
+extends: ../base.yaml
+field: {family: holdout_ditch, rows: 36, cols: 64, obstacle_frac: 0.05, obstacle_layout: linear, silo_road_m: 800, silo_side: north, silo_pos: 0.2}
+fleet: {harvesters: 3, carts: 2}

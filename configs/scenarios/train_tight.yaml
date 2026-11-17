@@ -1,0 +1,4 @@
+# carts are the bottleneck: 3 combines, 2 carts, silo 3 km away
+extends: ../base.yaml
+field: {family: train_tight, rows: 40, cols: 70, obstacle_frac: 0.03, obstacle_layout: scattered, silo_road_m: 3000}
+fleet: {harvesters: 3, carts: 2}

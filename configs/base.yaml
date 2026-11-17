@@ -16,11 +16,11 @@ field:
   map: null                 # path to a yaml or geojson map; null uses the generator
   rows: 30
   cols: 50
-  cell_size_m: 12.2         # 40 ft draper header, one cell = one pass [src:jd_s7_specs]
+  cell_size_m: 12.2         # 40 ft draper header, one cell = one pass [src:jd_s7_brochure_au]
   shape: rect
   obstacle_frac: 0.03
   obstacle_layout: scattered
-  yield_t_ha: 6.33          # sonora 2024 [src:siap_trigo]
+  yield_t_ha: 6.33          # sonora 2024 [src:siap_escenario_sep2024]
   yield_cv: 0.12            # [assumption] within-field variability
   yield_corr_cells: 4.0
   silo_side: west
@@ -35,44 +35,44 @@ fleet:
 machines:
   harvester:
     model: John Deere S7 700
-    tank_l: 10600           # [src:jd_s7_specs]
-    unload_l_s: 150         # [src:jd_s7_specs]
+    tank_l: 10600           # [src:jd_s7_brochure_au]
+    unload_l_s: 150         # [src:jd_s7_brochure_au]
     harvest_speed_kmh: 6.5  # 5-8 km/h in wheat [src:hpj_s770]
     field_speed_kmh: 12.0   # [assumption] empty header-up travel on stubble
-    fuel_tank_l: 950        # [src:jd_s7_specs]
+    fuel_tank_l: 950        # [src:jd_s7_brochure_au]
     fuel_l_h:
       work: 60.0            # 8-13 l/ha at ~6-8 ha/h [src:hpj_s770]
       move: 35.0            # [assumption]
       idle: 15.0            # [assumption] engine on, separator off
       road: 35.0
-    price_usd: 515900       # dealer listing 2025 [src:s7_listing]
-    annual_hours: 400       # [assumption] for ownership cost per hour, method of [src:isu_a329]
+    price_usd: 515900       # dealer listing 2025 [src:21st_s7_700]
+    annual_hours: 400       # [assumption] for ownership cost per hour, method of [src:isu_a3_29]
   cart:
     model: John Deere 8R 410 + Kinze 1121
-    capacity_l: 38763       # 1100 bu [src:kinze_1121]
-    unload_l_s: 323         # 550 bu/min [src:kinze_1121]
+    capacity_l: 38763       # 1100 bu [src:kinze_specs_my2026]
+    unload_l_s: 323         # 550 bu/min [src:kinze_specs_my2026]
     field_speed_kmh: 15.0   # [assumption] loaded cart on stubble
-    road_speed_kmh: 25.0    # [assumption] loaded cart on farm road, tractor max 50 km/h [src:jd_8r_specs]
-    fuel_tank_l: 1000       # [src:jd_8r_specs]
+    road_speed_kmh: 25.0    # [assumption] loaded cart on farm road, tractor max 50 km/h [src:tractordata_8r410]
+    fuel_tank_l: 1000       # [src:tractordata_8r410]
     fuel_l_h:
       work: 51.0            # medium pull [src:dlg_8r410]
       move: 51.0            # [src:dlg_8r410]
       idle: 10.0            # [assumption]
       road: 40.0            # [assumption]
-    price_usd: 632500       # 8r 410 ~500k + kinze 1121 ~132.5k [src:jd_8r_price] [src:kinze_price]
+    price_usd: 632500       # 8r 410 ~500k + kinze 1121 ~132.5k [src:tractordata_8r410] [src:kinze_specs_my2026]
     annual_hours: 500       # [assumption]
-  ownership_frac_per_year: 0.14   # [assumption] depreciation + interest + insurance, [src:isu_a329] method
-  repair_frac_life: 0.25          # repairs = 25 % of list over 3000 h [src:isu_a329]
+  ownership_frac_per_year: 0.14   # [assumption] depreciation + interest + insurance, [src:isu_a3_29] method
+  repair_frac_life: 0.25          # repairs = 25 % of list over 3000 h [src:isu_a3_29]
   life_hours: 3000
 
 grain:
-  bulk_density_kg_m3: 780   # 60 lb/bu test weight [src:usda_test_weight]
-  price_mxn_t: 5410         # bread wheat, siap aug 2024 [src:siap_precio]
+  bulk_density_kg_m3: 780   # 60 lb/bu test weight [src:cgc_testweight]
+  price_mxn_t: 5410         # bread wheat, siap aug 2024 [src:siap_escenario_sep2024]
 
 economics:
   usd_mxn: 18.5525          # banxico fix 2026-11-13 [src:banxico_fix]
-  diesel_mxn_l: 26.99       # profeco oct 2026 [src:profeco_diesel]
-  harvester_rental_usd_h: 247.50   # kansas 2026 custom rates [src:ksu_custom_2026]
+  diesel_mxn_l: 26.99       # profeco oct 2026 [src:cronica_diesel_oct2026]
+  harvester_rental_usd_h: 247.50   # kansas 2026 custom rates [src:ks_custom_2026]
 
 labor:
   day_shift_h: 8.0          # lft art. 61 [src:lft_mx]
@@ -82,12 +82,12 @@ labor:
   overtime_max_h: 3.0       # lft art. 66
   overtime_factor: 2.0      # lft art. 67
   night_premium_frac: 0.0   # the lft sets no night premium; night costs more through the 7 h jornada
-  daily_wage_mxn: 358.0     # 9310 mxn/month over 26 workdays [src:datamexico_operators]; min wage 315.04 [src:conasami_2026]
+  daily_wage_mxn: 358.0     # 9310 mxn/month over 26 workdays [src:datamexico_operadores]; min wage 315.04 [src:cce_salario2026]
   crew_change_min: 15       # [assumption]
 
 soil:
-  compaction_yield_loss: 0.10   # 10-20 % on trafficked area [src:isu_compaction]
-  extra_pass_share: 0.30        # 60-80 % of compaction from the first pass [src:isu_compaction]
+  compaction_yield_loss: 0.10   # 10-20 % on trafficked area [src:isu_compaction_2018]
+  extra_pass_share: 0.30        # 60-80 % of compaction from the first pass [src:isu_compaction_2018]
   track_frac: 0.20              # [assumption] tyre tracks cover ~2.5 m of a 12.2 m cell
 
 crop:
@@ -98,6 +98,7 @@ planning:
   replan_ticks: 6
   wait_ticks: 20
   window: 24                # whca* reservation window in ticks
+  astar_weight: 1.5         # weighted a* over the exact static heuristic, plan cost <= 1.5x optimal
   follow_lookahead: 6       # harvester route cells kept free of parked carts
   rebalance: false          # work stealing when a harvester finishes its zone
 

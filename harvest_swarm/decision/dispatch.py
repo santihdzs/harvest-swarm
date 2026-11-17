@@ -64,7 +64,7 @@ def features(sim, c) -> tuple[list, np.ndarray]:
             ttf = sim.time_to_full(h)
             eta = sim.cart_eta(c, h.pos)
             rate = sim.harvest_rate_kg_tick(h)
-            rival = min((t + f.manhattan(p, h.pos) for t, p in avail), default=math.inf)
+            rival = min((t + sim.travel_ticks(p, h.pos) for t, p in avail), default=math.inf)
             x[0] = 1
             x[3] = h.load_kg / h.capacity_kg
             x[4] = min(ttf, 4 * T_NORM) / T_NORM
@@ -149,36 +149,28 @@ class EarliestFillPolicy(NearestPolicy):
 
 
 class AuctionPolicy(ScorePolicy):
-    """market-based allocation (dias et al. 2006; lagoudakis et al. 2005).
-
-    each unserved harvester request is auctioned; every cart bids its predicted
-    arrival (time until it is free plus travel). a free cart takes the most
-    urgent request it wins. it dumps first when its free room is below half the
-    grain it would receive, and dumps opportunistically when no harvester needs
-    service within a silo cycle.
+    """the proposal's market-based allocation (dias et al. 2006; lagoudakis et al.
+    2005): every harvester that requests unloading (fill above the request
+    threshold, or stopped) is auctioned, every cart bids its predicted arrival
+    (time until it is free plus planned-route travel) and the earliest arrival
+    wins. busy carts bid too, so a nearby cart that is about to be free can beat
+    a distant idle one. a free cart serves the most urgent request it wins,
+    dumps once past the silo threshold, and otherwise waits.
     """
     name = "auction"
 
     def scores(self, x):
         s = np.full(len(x), -1e9)
-        serve = x[:, 0] == 1
-        urgent = serve & ((x[:, 6] <= self.lead) | (x[:, 13] == 1))
-        won = urgent & (x[:, 5] <= x[:, 14] + 1e-9)
         silo_i = np.flatnonzero(x[:, 1] == 1)
         wait_i = np.flatnonzero(x[:, 2] == 1)
-        if won.any():
-            i = int(np.flatnonzero(won)[np.argmin(x[won, 6])])
-            if x[i, 15] > 2.0 and len(silo_i):          # room < half of what it would receive
-                s[silo_i[0]] = 1.0
-            else:
-                s[i] = 1.0
-            return s
-        cart_fill = x[0, 7]
-        soonest = x[serve, 6].min() if serve.any() else math.inf
-        if len(silo_i) and (cart_fill >= self.silo or (cart_fill > 0.4 and soonest > x[0, 11])):
+        if len(silo_i) and x[0, 7] >= self.silo:
             s[silo_i[0]] = 1.0
-        elif urgent.any() and not won.any() and serve.any():
-            s[wait_i[0]] = 1.0          # a rival cart will get there first
+            return s
+        req = (x[:, 0] == 1) & ((x[:, 3] >= self.request) | (x[:, 13] == 1))
+        won = req & (x[:, 5] <= x[:, 14] + 1e-9)
+        if won.any():
+            i = np.flatnonzero(won)
+            s[i[np.argmin(x[i, 4])]] = 1.0
         else:
             s[wait_i[0]] = 1.0
         return s
