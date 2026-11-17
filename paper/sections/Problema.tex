@@ -1,0 +1,20 @@
+\section{Planteamiento del problema}\label{sec:problema}
+
+\paragraph{Para quién.} Un administrador de campo o un contratista de cosecha que opera en un día una flota mixta de cosechadoras y carros de grano sobre un campo. También John Deere, como herramienta de apoyo a la decisión por encima de Machine Sync.
+
+\paragraph{Qué se decide.} Dado un campo (límite, obstáculos, puerta al camino del silo y mapa de rendimiento), una flota y sus parámetros:
+\begin{enumerate}
+	\item \textbf{Cobertura}: cómo se reparte el campo entre cosechadoras y en qué orden recorre cada una su zona. Una pasada por celda evita las pasadas dobles.
+	\item \textbf{Despacho} (el núcleo, de 50 a 300 decisiones por corrida): cada vez que un carro queda libre, atender a la cosechadora $h$, ir al silo o esperar.
+	\item \textbf{Movimiento}: trayectorias sin colisiones para todas las máquinas, recalculadas en línea.
+	\item \textbf{Flota}: cuántos carros desplegar sin rebasar el presupuesto de maquinaria.
+	\item \textbf{Estrategia ante contingencias}: reasignar zonas tras una descompostura, cambiar la política o llamar un carro de reserva.
+\end{enumerate}
+
+\paragraph{Qué se optimiza.} El costo total de la cosecha en pesos mexicanos, $J$ (sección~\ref{sec:modelo}). Extiende los cinco términos de la guía (tiempo, distancia, colisiones, ocio y combustible) con los tres de nuestra propuesta: pasadas dobles por compactación del suelo, pago de operadores bajo la Ley Federal del Trabajo, y cultivo perdido.
+
+\paragraph{Restricciones duras.} Nunca se intercambian por costo: dentro del mapa, sin obstáculos, pasos unitarios, sin celdas compartidas, sin intercambio de aristas, sin ciclos de rotación, transferencia solo entre agentes adyacentes con $\delta(t)=\min(q_h, Q_r^{\max}-q_r, \mu\Delta t)$, capacidad, combustible, jornada legal y presupuesto.
+
+\paragraph{Criterios de éxito.} (i) Cero colisiones en todas las corridas. (ii) 100\,\% del cultivo cosechado y entregado cuando la flota es factible. (iii) Reducir $J$ y el ocio de las cosechadoras frente a la línea base de la propuesta (el carro más cercano) con $p<0.05$ en pruebas pareadas sobre 20 semillas fijas. (iv) Mantener las ganancias en familias de campos nunca vistas en el entrenamiento. (v) Encontrar la flota de menor costo dentro del presupuesto. (vi) Reportar el costo de cómputo de cada método.
+
+\paragraph{Fuera del alcance.} Física 3D, pendientes y mecánica de suelos (la compactación se aproxima por número de pasadas). La geometría del sinfín y de las vueltas en cabecera (la transferencia exige adyacencia 4, como la regla del curso). La logística de camiones después del silo, la calidad del grano y la planeación de varios días o varios campos. El control de bajo nivel del vehículo, que ya resuelve Machine Sync.

@@ -1,0 +1,61 @@
+{
+  "A_narrow_crossing/reserved": {
+    "collisions": 0,
+    "shield_blocks": 0,
+    "shield_by_rule": {},
+    "safety_records": 0,
+    "ticks": 65,
+    "delivered_kg": 25282.64716,
+    "transferred": true
+  },
+  "A_narrow_crossing/shield_only": {
+    "collisions": 0,
+    "shield_blocks": 1395,
+    "shield_by_rule": {
+      "R4_VERTEX": 1,
+      "R5_EDGE_SWAP": 1394
+    },
+    "safety_records": 1395,
+    "ticks": 700,
+    "delivered_kg": 0.0,
+    "transferred": true
+  },
+  "B_gate_rush/reserved": {
+    "collisions": 0,
+    "shield_blocks": 0,
+    "shield_by_rule": {},
+    "safety_records": 0,
+    "ticks": 454,
+    "delivered_kg": 56565.29432,
+    "transferred": true
+  },
+  "B_gate_rush/shield_only": {
+    "collisions": 0,
+    "shield_blocks": 1,
+    "shield_by_rule": {
+      "R4_VERTEX": 1
+    },
+    "safety_records": 1,
+    "ticks": 449,
+    "delivered_kg": 56565.29432,
+    "transferred": true
+  },
+  "C_headland_follow/reserved": {
+    "collisions": 0,
+    "shield_blocks": 0,
+    "shield_by_rule": {},
+    "safety_records": 0,
+    "ticks": 84,
+    "delivered_kg": 9732.255880000004,
+    "transferred": true
+  },
+  "C_headland_follow/shield_only": {
+    "collisions": 0,
+    "shield_blocks": 0,
+    "shield_by_rule": {},
+    "safety_records": 0,
+    "ticks": 84,
+    "delivered_kg": 9732.255880000004,
+    "transferred": true
+  }
+}

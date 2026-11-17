@@ -28,6 +28,10 @@ def agent_view(sim, a) -> dict:
 
 def live_metrics(sim) -> dict:
     t = j_terms(sim)
+    if not sim.done:
+        # mid-run, standing and on-board grain is pending work, not loss
+        t["crop"] = sim.m["trampled_kg"] * float(sim.cfg["grain"]["price_mxn_t"]) / 1000.0
+        t["J"] = sum(t[k] for k in TERMS)
     m = {f"J_{k}": round(t[k], 1) for k in TERMS}
     m["J"] = round(t["J"], 1)
     f = sim.field
@@ -53,11 +57,11 @@ def field_header(sim) -> dict:
     f = sim.field
     return {"v": SCHEMA_VERSION, "type": "field", "name": f.name, "rows": f.rows, "cols": f.cols,
             "cell_m": f.cell_m, "gate": f.gate, "road_m": f.road_m, "dt_s": sim.p.dt_s,
-            "start_hour": sim.p.start_hour, "kinds": f.kind.tolist(),
+            "start_hour": sim.p.start_hour, "kinds": sim.initial_kind.tolist(),
             "yield_kg": [round(float(y), 1) for y in sim.initial_yield],
-            "zones": [list(z) for z in sim.zones], "policy": sim.policy_name,
+            "zones": [{"r0": int(a), "r1": int(b)} for a, b in sim.zones], "policy": sim.policy_name,
             "kind_names": [k.name for k in CellKind],
-            "routes": [h.route for h in sim.harvesters]}
+            "agents": [{"id": a.id, "cls": type(a).__name__, "cap": a.capacity_kg} for a in sim.agents]}
 
 
 def replay_document(sim, summary: dict) -> dict:

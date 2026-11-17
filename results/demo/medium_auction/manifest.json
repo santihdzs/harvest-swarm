@@ -1,0 +1,251 @@
+{
+ "schema_version": "1.2.0",
+ "config": "scenarios/train_medium.yaml",
+ "config_hash": "e6dde211c90d",
+ "seed": 10000,
+ "policy": "auction",
+ "supervisor": null,
+ "ontology": {
+  "AutonomousAgriculturalRobot": {
+   "code": "sim.agents.AutonomousAgriculturalRobot",
+   "ieee": "IEEE 1872-2015 CORA:Robot (SUMO Agent + Device)"
+  },
+  "CombineHarvester": {
+   "code": "sim.agents.CombineHarvester",
+   "ieee": "CORA:Robot, specialised by function (harvesting)"
+  },
+  "GrainCartTractor": {
+   "code": "sim.agents.GrainCartTractor",
+   "ieee": "CORA:Robot, specialised by function (transport)"
+  },
+  "HarvestFleet": {
+   "code": "sim.engine.Simulation.agents",
+   "ieee": "CORA:RobotGroup (robots sharing the goal: harvest the field)"
+  },
+  "HarvestSystem": {
+   "code": "sim.engine.Simulation",
+   "ieee": "CORA:RoboticSystem (robots + silo station, fuel bowser, radio bus)"
+  },
+  "Field": {
+   "code": "world.field.Field",
+   "ieee": "CORA:RoboticEnvironment; IEEE 1873-2015 2D metric grid map with metadata"
+  },
+  "SemanticMapCell": {
+   "code": "world.field.SemanticMapCell",
+   "ieee": "IEEE 1873-2015 grid map cell with semantic label"
+  },
+  "CoverageGraph": {
+   "code": "decision.coverage.bcd_cells",
+   "ieee": "IEEE 1873-2015 topological map (decomposition cells and links)"
+  },
+  "HarvestTask": {
+   "code": "CombineHarvester.route",
+   "ieee": "IEEE 1872.2-2021 behaviour directed at a goal (cover zone)"
+  },
+  "ServiceTask": {
+   "code": "engine.Action(serve)",
+   "ieee": "IEEE 1872.2-2021 behaviour; transfer is a CORA/AuR interaction between robots"
+  },
+  "DispatchPolicy": {
+   "code": "decision.dispatch.*Policy",
+   "ieee": "IEEE 1872.2-2021 decision function of an autonomous agent"
+  },
+  "SafetyConstraint": {
+   "code": "sim.rules.SafetyConstraint",
+   "ieee": "IEEE 7007-2021 norm (safety, legal: LFT shift limits)"
+  },
+  "AccountabilityRecord": {
+   "code": "telemetry.schema.AccountabilityRecord",
+   "ieee": "IEEE 7007-2021 accountability and transparency"
+  },
+  "TelemetryRecord": {
+   "code": "telemetry.schema.telemetry_record",
+   "ieee": "CORA POS: pose (position + orientation) of a robot"
+  },
+  "Operator": {
+   "code": "sim.agents.Operator",
+   "ieee": "SUMO Human; IEEE 7007 stakeholder under human oversight"
+  },
+  "Supervisor": {
+   "code": "supervisor.*",
+   "ieee": "IEEE 7007 human oversight layer; 1872.2 deliberative decision making"
+  }
+ },
+ "summary": {
+  "seed": 10000,
+  "policy": "auction",
+  "field": "train_medium-10000",
+  "harvesters": 2,
+  "carts": 2,
+  "completed": true,
+  "T_h": 1.0991666666666666,
+  "D_km": 46.3784,
+  "D_field_km": 31.3784,
+  "D_road_km": 15.0,
+  "D_cart_field_km": 11.3094,
+  "N_collision": 0,
+  "W_idle_h": 0.5466666666666666,
+  "cart_idle_h": 0.5908333333333333,
+  "downtime_h": 0.0,
+  "E_fuel_l": 154.8391666666676,
+  "N_double": 1114,
+  "compacted_cells": 726,
+  "labour_mxn": 1432.0,
+  "operators": 4,
+  "crew_changes": 0,
+  "trampled_kg": 30.51147891371877,
+  "unharvested_kg": 0.0,
+  "undelivered_kg": 0.0,
+  "delivered_kg": 136379.99923314067,
+  "harvested_kg": 136379.99923314058,
+  "initial_kg": 136410.51071205438,
+  "loads": 5,
+  "shield_blocks": 5,
+  "shield_by_rule": {
+   "R4_VERTEX": 5
+  },
+  "lost_commands": 0,
+  "refuels": 0,
+  "decisions": 185,
+  "liveness_overrides": 0,
+  "coverage": 1.0,
+  "J_time": 14587.216507645835,
+  "J_distance": 3023.4739208055553,
+  "J_collision": 0.0,
+  "J_idle": 2510.15325,
+  "J_fuel": 4179.109108333359,
+  "J_soil": 3390.1471395000685,
+  "J_labour": 1432.0,
+  "J_crop": 165.06710092321853,
+  "J": 29287.167027208037
+ },
+ "resolved_config": {
+  "schema_version": 1,
+  "sim": {
+   "dt_s": 3.0,
+   "max_hours": 20,
+   "start_hour": 8.0,
+   "refuel_min": 15,
+   "fuel_reserve_frac": 0.1
+  },
+  "field": {
+   "family": "train_medium",
+   "map": null,
+   "rows": 30,
+   "cols": 50,
+   "cell_size_m": 12.2,
+   "shape": "rect",
+   "obstacle_frac": 0.03,
+   "obstacle_layout": "scattered",
+   "yield_t_ha": 6.33,
+   "yield_cv": 0.12,
+   "yield_corr_cells": 4.0,
+   "silo_side": "west",
+   "silo_pos": 0.5,
+   "silo_road_m": 1500,
+   "yard_cells": 6
+  },
+  "fleet": {
+   "harvesters": 2,
+   "carts": 2
+  },
+  "machines": {
+   "harvester": {
+    "model": "John Deere S7 700",
+    "tank_l": 10600,
+    "unload_l_s": 150,
+    "harvest_speed_kmh": 6.5,
+    "field_speed_kmh": 12.0,
+    "fuel_tank_l": 950,
+    "fuel_l_h": {
+     "work": 60.0,
+     "move": 35.0,
+     "idle": 15.0,
+     "road": 35.0
+    },
+    "price_usd": 515900,
+    "annual_hours": 400
+   },
+   "cart": {
+    "model": "John Deere 8R 410 + Kinze 1121",
+    "capacity_l": 38763,
+    "unload_l_s": 323,
+    "field_speed_kmh": 15.0,
+    "road_speed_kmh": 25.0,
+    "fuel_tank_l": 1000,
+    "fuel_l_h": {
+     "work": 51.0,
+     "move": 51.0,
+     "idle": 10.0,
+     "road": 40.0
+    },
+    "price_usd": 632500,
+    "annual_hours": 500
+   },
+   "ownership_frac_per_year": 0.14,
+   "repair_frac_life": 0.25,
+   "life_hours": 3000
+  },
+  "grain": {
+   "bulk_density_kg_m3": 780,
+   "price_mxn_t": 5410
+  },
+  "economics": {
+   "usd_mxn": 18.5525,
+   "diesel_mxn_l": 26.99,
+   "harvester_rental_usd_h": 247.5
+  },
+  "labor": {
+   "day_shift_h": 8.0,
+   "night_shift_h": 7.0,
+   "mixed_shift_h": 7.5,
+   "mixed_night_limit_h": 3.5,
+   "overtime_max_h": 3.0,
+   "overtime_factor": 2.0,
+   "night_premium_frac": 0.0,
+   "daily_wage_mxn": 358.0,
+   "crew_change_min": 15
+  },
+  "soil": {
+   "compaction_yield_loss": 0.1,
+   "extra_pass_share": 0.3,
+   "track_frac": 0.2
+  },
+  "crop": {
+   "trample_loss_frac": 0.15
+  },
+  "planning": {
+   "crop_cell_cost": 6.0,
+   "replan_ticks": 6,
+   "wait_ticks": 20,
+   "window": 24,
+   "astar_weight": 1.5,
+   "follow_lookahead": 6,
+   "rebalance": false
+  },
+  "comm": {
+   "drop_prob": 0.0,
+   "hold_ticks": 5
+  },
+  "cost": {
+   "collision_mxn": 1000000,
+   "distance_mxn_km": "auto",
+   "time_mxn_h": "auto",
+   "idle_mxn_h": "auto",
+   "double_pass_mxn": "auto"
+  },
+  "disruption": {
+   "breakdown_prob": 0.0,
+   "breakdown_hours": [
+    1.0,
+    3.0
+   ],
+   "weather_deadline_h": null
+  },
+  "policy": {
+   "name": "auction",
+   "request_frac": 0.6,
+   "silo_frac": 0.85
+  }
+ }
+}

@@ -17,7 +17,7 @@ from ..sim.engine import Action
 
 FEATURES = ["is_serve", "is_silo", "is_wait", "h_fill", "ttf", "eta", "slack", "cart_fill",
             "room_ratio", "h_remaining", "gate_dist", "silo_cycle", "free_carts", "h_stopped",
-            "rival_eta", "arrival_load", "night"]
+            "rival_eta", "arrival_load", "night", "base_pick"]
 NF = len(FEATURES)
 T_NORM = 600.0          # 600 ticks = 30 min at dt = 3 s
 
@@ -80,7 +80,35 @@ def features(sim, c) -> tuple[list, np.ndarray]:
         else:
             x[2] = 1
         rows.append(x)
-    return acts, np.array(rows)
+    x = np.array(rows)
+    # residual hint: which candidate the best hand rule (nearest) would take
+    x[int(np.argmax(_base_rule(sim.cfg).scores(x))), 17] = 1.0
+    return acts, x
+
+
+_BASE: dict = {}
+
+
+def _base_rule(cfg):
+    key = id(cfg)
+    if key not in _BASE:
+        _BASE.clear()
+        _BASE[key] = NearestPolicy(cfg)
+    return _BASE[key]
+
+
+def liveness_guard(acts, x: np.ndarray, choice: int, scores: np.ndarray | None = None) -> tuple[int, bool]:
+    """a learned or evolved policy may not leave a stopped combine unserved while
+    this cart waits. if it tries, take its own best-scored serve on a stopped,
+    unassigned combine instead. the rule baselines never trigger this."""
+    if acts[choice].kind != "wait":
+        return choice, False
+    stopped = np.flatnonzero((x[:, 0] == 1) & (x[:, 13] == 1))
+    if len(stopped) == 0:
+        return choice, False
+    if scores is None:
+        return int(stopped[np.argmin(x[stopped, 5])]), True
+    return int(stopped[np.argmax(scores[stopped])]), True
 
 
 class ScorePolicy:

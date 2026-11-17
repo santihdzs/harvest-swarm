@@ -19,7 +19,7 @@ import numpy as np
 from deap import algorithms, base, creator, gp, tools
 
 from ..config import ROOT, load_config
-from ..decision.dispatch import FEATURES, features
+from ..decision.dispatch import FEATURES, features, liveness_guard
 from ..sim.engine import Simulation
 
 FAMILIES = ["train_medium", "train_tight", "train_clustered", "train_lshape"]
@@ -76,7 +76,11 @@ class GPPolicy:
 
     def decide(self, sim, c):
         acts, x = features(sim, c)
-        return acts[int(np.argmax(self.scores(x)))]
+        s = self.scores(x)
+        i, guarded = liveness_guard(acts, x, int(np.argmax(s)), s)
+        if guarded:
+            sim.m["liveness_overrides"] = sim.m.get("liveness_overrides", 0) + 1
+        return acts[i]
 
 
 def _eval_job(args):

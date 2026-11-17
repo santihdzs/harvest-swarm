@@ -63,6 +63,8 @@ class Simulation:
         self.frames: list[dict] = []
         self.cell_events: list = []
         self.metrics_every = int(cfg["sim"].get("frame_metrics_every", 10))
+        self.standby = 0             # standby carts the supervisor may call in
+        self.stream = False          # set by the live bridge: keep cell events, skip logs
         self.request_frac = float(cfg["policy"]["request_frac"])
         self.lookahead = int(cfg["planning"]["follow_lookahead"])
         self.astar_weight = float(cfg["planning"].get("astar_weight", 1.0))
@@ -89,6 +91,7 @@ class Simulation:
         for h in self.harvesters:                 # the start cell is cut at t = 0
             self._harvest_cell(h, h.pos)
             f.passes[h.pos] += 1
+        self.initial_kind = f.kind.copy()        # layout after the start cells are cut, for replays
         self.plans: dict[str, tuple[int, list[int]]] = {}
         self._travel_cache, self._travel_key = {}, -1
         self.silo_queue: list[str] = []
@@ -315,6 +318,16 @@ class Simulation:
             self.step()
         from ..telemetry.metrics import summarize
         return summarize(self)
+
+    def advance(self, policy, ticks: int) -> None:
+        """run decisions and steps until `ticks` more ticks have passed or the run ends."""
+        end = min(self.t + ticks, self.p.max_ticks)
+        while not self.done and self.t < end:
+            c = self.next_decision()
+            if c is not None:
+                self.apply(c, policy.decide(self, c), getattr(policy, "name", "policy"))
+                continue
+            self.step()
 
     def step(self) -> None:
         f, p = self.field, self.p
@@ -613,8 +626,9 @@ class Simulation:
                 f.trampled[dst] = True
                 self.m["trampled_kg"] += lost
             a.cooldown = p.cart.ticks_per_cell_move - 1
-        if self.record:
-            self.cell_events.append([dst, int(f.kind[dst]), int(f.passes[dst]), bool(f.trampled[dst])])
+        if self.record or self.stream:
+            self.cell_events.append({"i": dst, "k": int(f.kind[dst]), "p": int(f.passes[dst]),
+                                     "t": bool(f.trampled[dst])})
 
     def _transfers(self) -> None:
         f = self.field

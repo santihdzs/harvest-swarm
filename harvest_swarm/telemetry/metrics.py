@@ -64,7 +64,11 @@ def raw_metrics(sim) -> dict:
     labour_mxn, shifts = operator_pay(sim)
     field_km = sum(a.dist_cells for a in sim.agents) * f.cell_m / 1000.0
     road_km = sum(a.road_m for a in sim.agents) / 1000.0
+    own = {"h": p.harvester.ownership_mxn_h, "c": p.cart.ownership_mxn_h}
+    machine_cost = sum((own["h"] if a.kind == "harvester" else own["c"]) * p.hours(max(0, end_tick - a.joined_tick))
+                       for a in sim.agents)
     return {
+        "machine_time_mxn": machine_cost,
         "completed": bool(sim.done),
         "T_h": p.hours(end_tick),
         "D_km": field_km + road_km,
@@ -93,6 +97,7 @@ def raw_metrics(sim) -> dict:
         "lost_commands": int(sim.m["lost_commands"]),
         "refuels": int(sim.m["refuels"]),
         "decisions": int(sim.m["decisions"]),
+        "liveness_overrides": int(sim.m.get("liveness_overrides", 0)),
         "coverage": 1.0 - remaining / max(sim.initial_kg, 1e-9),
         "shifts": shifts,
     }
@@ -103,7 +108,8 @@ def j_terms(sim, raw: dict | None = None) -> dict:
     w = weights(sim)
     crop_lost = raw["trampled_kg"] + raw["unharvested_kg"] + raw["undelivered_kg"]
     terms = {
-        "time": w["time"] * raw["T_h"],
+        "time": raw["machine_time_mxn"] if "time_mxn_h" not in sim.cfg["cost"] or sim.cfg["cost"]["time_mxn_h"] in (None, "auto")
+        else w["time"] * raw["T_h"],
         "distance": w["distance"] * raw["D_km"],
         "collision": w["collision"] * raw["N_collision"],
         "idle": w["idle"] * raw["W_idle_h"],

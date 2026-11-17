@@ -10,7 +10,7 @@ import numpy as np
 import torch
 
 from ..config import ROOT
-from ..decision.dispatch import features
+from ..decision.dispatch import features, liveness_guard
 from .nets import Actor
 
 MODEL_DIR = ROOT / "models"
@@ -29,7 +29,11 @@ class LearnedPolicy:
 
     def decide(self, sim, c):
         acts, x = features(sim, c)
-        return acts[int(np.argmax(self.scores(x)))]
+        s = self.scores(x)
+        i, guarded = liveness_guard(acts, x, int(np.argmax(s)), s)
+        if guarded:
+            sim.m["liveness_overrides"] = sim.m.get("liveness_overrides", 0) + 1
+        return acts[i]
 
 
 def save_actor(actor: Actor, name: str, meta: dict) -> Path:

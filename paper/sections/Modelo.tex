@@ -1,0 +1,98 @@
+\section{Modelo formal}\label{sec:modelo}
+
+Cada símbolo de esta sección corresponde a un nombre en el código (\texttt{harvest\_swarm/sim/engine.py}), y cada número a un parámetro en \texttt{configs/base.yaml} con su fuente (tabla~\ref{tab:parametros}).
+
+\subsection{Tiempo, espacio y unidades}
+El tiempo es discreto, $t\in\{0,1,\dots\}$, con $\Delta t=3$~s. El campo es una cuadrícula $G$ de $R\times C$ celdas con vecindad 4. El lado de celda $s=12.2$~m es el ancho de un cabezal \emph{draper} de 40~pies, de modo que \textbf{una pasada cubre exactamente una celda} y una celda contiene $y_i = Y s^2/10^4$~t de grano (94.2~kg con $Y=6.33$~t/ha). Una máquina a velocidad $v$ necesita $k=\mathrm{round}(s/(v\Delta t))$ ticks por celda: la cosechadora tarda 2 ticks cortando (7.3~km/h efectivos) y 1 sobre rastrojo, y el carro 1 tick (14.6~km/h). Al entrar a una celda, el agente permanece $k-1$ ticks en ella.
+
+\subsection{Estado}
+\begin{equation}
+	x(t) = \big(M(t),\ \{x_k(t)\}_{k\in H\cup R},\ \mathcal{Q}(t),\ t\big),
+\end{equation}
+donde $H$ son las cosechadoras (\texttt{CombineHarvester}), $R$ los carros (\texttt{GrainCartTractor}) y $\mathcal{Q}$ la cola del silo. El mapa $M(t)$ asigna a cada \texttt{SemanticMapCell} $i$ su tipo $\kappa_i\in\{\textsc{crop},\textsc{harvested},\textsc{obstacle},\textsc{gate},\textsc{bare}\}$, el grano en pie $y_i$, el número de pasadas $n_i$ y una marca de pisoteo $\tau_i$. El estado de cada agente es
+\begin{equation}
+	x_k(t) = \big(p_k,\ \theta_k,\ q_k,\ f_k,\ \sigma_k,\ c_k,\ \pi_k,\ o_k\big),
+\end{equation}
+con celda $p_k\in G\cup\{\varnothing\}$ ($\varnothing$ fuera de la cuadrícula: camino, silo o fuera del campo), orientación $\theta_k$, carga $q_k\in[0,Q_k]$, diésel $f_k\in[0,F_k]$, modo $\sigma_k$ (cosechando, en tránsito, lleno, descargando, en ruta, sirviendo, al silo, en camino, recargando, cambio de turno, descompuesto, retención segura, terminado), ticks de permanencia $c_k$, plan $\pi_k$ (ruta de cobertura $\rho_h$ e índice, o tarea del carro y su trayectoria espacio-temporal) y el turno del operador $o_k$ (inicio, horas trabajadas y horas nocturnas).
+
+\subsection{Acciones}
+Tres capas actúan sobre el estado, y solo el escudo escribe posiciones:
+\begin{enumerate}
+	\item \textbf{Cobertura}: la ruta $\rho_h$ se fija en $t=0$ y solo cambia por una reasignación del supervisor. Acción de movimiento: $a_h(t)\in\{\text{esperar},\ \text{avanzar a }\rho_h[\text{idx}]\}$.
+	\item \textbf{Despacho} (las decisiones que optimizamos). En cada época de decisión del carro $r$ (libre, al vencer su espera o al ser despertado por un evento), la política elige
+	\begin{equation}
+		u_r\in U_r(t) = \{\textsc{serve}(h): h \text{ activa y sin carro}\}\cup\{\textsc{silo}\text{ si } q_r>0\}\cup\{\textsc{wait}\}.
+	\end{equation}
+	Todas las políticas (reglas, subasta, \emph{rollout}, aprendida, GP, selección y supervisor) usan el mismo conjunto.
+	\item \textbf{Movimiento}: $a_r(t)\in\{\text{esperar},N,S,E,O\}$, generado por el A$^*$ espacio-temporal hacia la meta de la tarea, por el seguimiento a un paso cuando el carro está junto a la cosechadora que atiende, o por evasión cuando estorba.
+\end{enumerate}
+
+\subsection{Transición}
+La función $x(t+1)=f(x(t),u(t))$ aplica, en orden: (1) avance de los estados con temporizador (recarga, cambio de turno, descompostura, retención segura; camino, cola y descarga en el silo con $\lceil d/(v\Delta t)\rceil$ ticks de camino y $\lceil q/(\mu_r\Delta t)\rceil$ de descarga); (2) revisión de jornada (R10); (3) propuestas de las cosechadoras y fase A del escudo; (4) propuestas de los carros y fase B del escudo; (5) efectos al entrar a una celda ($n_i\mathrel{+}=1$; cosecha $q_h\mathrel{+}=y_i$, $\kappa_i\leftarrow\textsc{harvested}$; pisoteo $y_i\leftarrow(1-\phi)y_i$ con $\phi=0.15$); (6) transferencias entre pares adyacentes
+\begin{equation}
+	\delta(t)=\min\!\big(q_h(t),\ Q_r^{\max}-q_r(t),\ \mu_h\Delta t\big),\qquad q_h\mathrel{-}=\delta,\quad q_r\mathrel{+}=\delta,
+\end{equation}
+que es la fórmula del curso con el tope de flujo del sinfín ($\mu_h\Delta t=351$~kg por tick); (7) salida y regreso por la puerta; y (8) contabilidad de combustible $f_k\mathrel{-}=\min(f_k,\varphi_k(\sigma_k)\Delta t)$, horas de operador y ocio. La corrida termina cuando todas las cosechadoras terminaron, no queda grano a bordo y el silo está vacío, o al tope de 20~h. Las fuentes aleatorias (descomposturas, pérdida de comandos) usan un generador sembrado por la semilla, así que con una política fija $f$ es determinista dada (configuración, semilla).
+
+\subsection{Restricciones}
+Para todo $t$ y todo par de agentes $k\neq l$ (\texttt{sim/rules.py}):
+\begin{align}
+	&\text{R1: } p_k(t)\in G\cup\{\varnothing\} \qquad \text{R2: } \kappa_{p_k(t)}\neq\textsc{obstacle} \qquad \text{R3: } p_k(t+1)\in\{p_k(t)\}\cup N(p_k(t))\nonumber\\
+	&\text{R4: } p_k(t)\neq p_l(t) \qquad \text{R5: } \neg\big(p_k(t+1)=p_l(t)\wedge p_l(t+1)=p_k(t)\big) \qquad \text{R6: sin ciclos de rotación}\nonumber\\
+	&\text{R7: } \delta>0 \Rightarrow \lVert p_h-p_r\rVert_1=1 \qquad \text{R8: } 0\le q_k\le Q_k \qquad \text{R9: } f_k=0\Rightarrow p_k(t+1)=p_k(t)\nonumber\\
+	&\text{R10: horas del operador} \le J_{\text{tipo}}+3 \text{ (LFT art.~61 y 66)}
+\end{align}
+El escudo convierte en espera cualquier propuesta que viole R1--R6 o R9. R7 y R8 se cumplen por construcción. R10 se hace cumplir con cambios de turno. Una auditoría independiente (\texttt{joint\_move\_valid}) revisa cada tick y cuenta cualquier violación en $N_{\text{coll}}$.
+
+\subsection{Función objetivo}
+\begin{equation}
+	J = \lambda_T T + \lambda_D D + \lambda_C N_{\text{coll}} + \lambda_W W_{\text{ocio}} + \lambda_E E + \lambda_S N_{\text{dobles}} + C_{\text{op}} + C_{\text{cultivo}}\quad[\text{MXN}]
+\end{equation}
+
+\begin{table}[H]
+	\centering\small
+	\caption{Términos de $J$, sus pesos y su justificación.}\label{tab:j}
+	\begin{tabularx}{\textwidth}{lp{3.6cm}rX}
+		\toprule
+		término & definición & peso & justificación \\
+		\midrule
+		$T$ & tiempo de máquina en la obra (h) & $\sum_m c_m$ = 13\,271 MXN/h & costo de propiedad por hora (depreciación, interés, seguro; método ISU A3-29 \citep{isu_a3_29}); hace que el tamaño de flota cueste \\
+		$D$ & km recorridos (campo y camino) & 65 MXN/km & reparaciones: 25\,\% del precio de lista en la vida útil \citep{isu_a3_29} \\
+		$N_{\text{coll}}$ & violaciones auditadas & $10^6$ & la seguridad domina cualquier otro término; debe ser 0 \\
+		$W_{\text{ocio}}$ & horas de cosechadora detenida con trabajo pendiente & 4\,592 MXN/h & renta de cosechadora, Kansas 2026 \citep{ks_custom_2026}: el KPI que la logística de carros protege \\
+		$E$ & diésel (L) & 26.99 MXN/L & promedio nacional Profeco, oct. 2026 \citep{cronica_diesel_oct2026} \\
+		$N_{\text{dobles}}$ & $\sum_i\max(0,n_i-1)$ & 3.06 MXN & pérdida de rendimiento esperada: 10\,\% en suelo compactado, 30\,\% del daño en pasadas posteriores, huellas en 20\,\% de la celda \citep{isu_compaction_2018} \\
+		$C_{\text{op}}$ & salario diario + 2$\times$horas extra & 358 MXN/día & LFT: jornadas de 8, 7 y 7.5~h y horas extra dobles \citep{lft_mx}; salario \citep{datamexico_operadores} \\
+		$C_{\text{cultivo}}$ & grano pisoteado, no cosechado o no entregado (kg) & 5.41 MXN/kg & precio SIAP del trigo panificable \citep{siap_escenario_sep2024} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Combustible, operadores y cultivo son flujo de caja directo. Tiempo y distancia son costos imputados de la maquinaria. El ocio es un costo de oportunidad que se traslapa a propósito con tiempo y operadores: la guía lo pide como término separado y es la métrica que los productores vigilan. Como todos los pesos son precios, $J$ se lee como el costo de la cosecha y su descomposición (figura~\ref{fig:jdecomp}) muestra qué mueve cada método. Esta descomposición documentada y justificada es también la base de la recompensa de aprendizaje (sección~\ref{sec:aprendizaje}).
+
+\begin{table}[H]
+	\centering\small
+	\caption{Parámetros físicos y económicos principales con su fuente. Los marcados como supuesto se discuten en \texttt{docs/parameters.md}.}\label{tab:parametros}
+	\begin{tabular}{lrl}
+		\toprule
+		parámetro & valor & fuente \\
+		\midrule
+		tanque S7~700 & 10\,600~L (8.27~t) & \citet{jd_s7_brochure_au} \\
+		descarga S7~700 & 150~L/s & \citet{jd_s7_brochure_au} \\
+		cabezal & 40~ft = 12.2~m & \citet{jd_s7_brochure_au} \\
+		velocidad de corte & 5--8~km/h & \citet{hpj_s770} \\
+		consumo cosechando & 60~L/h & \citet{hpj_s770} \\
+		capacidad Kinze 1121 & 1\,100~bu (30.2~t) & \citet{kinze_specs_my2026} \\
+		descarga Kinze 1121 & 550~bu/min & \citet{kinze_specs_my2026} \\
+		consumo 8R 410 & 51~L/h & \citet{dlg_8r410} \\
+		precios S7~700 / 8R+Kinze & 515.9k / 632.5k USD & \citet{21st_s7_700,tractordata_8r410} \\
+		rendimiento Sonora 2024 & 6.33~t/ha & \citet{siap_escenario_sep2024} \\
+		densidad del trigo & 780~kg/m$^3$ & \citet{cgc_testweight} \\
+		diésel & 26.99~MXN/L & \citet{cronica_diesel_oct2026} \\
+		tipo de cambio & 18.5525~MXN/USD & \citet{banxico_fix} \\
+		jornadas y horas extra & 8/7/7.5~h, $\le$3~h al 200\,\% & \citet{lft_mx} \\
+		salario de operador & 358~MXN/día & \citet{datamexico_operadores,cce_salario2026} \\
+		velocidades del carro & 15 campo / 25 camino km/h & supuesto \\
+		\bottomrule
+	\end{tabular}
+\end{table}

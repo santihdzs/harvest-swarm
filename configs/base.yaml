@@ -31,6 +31,9 @@ field:
 fleet:
   harvesters: 2
   carts: 2
+  budget_usd: 4500000       # [assumption] machinery budget for fleet sizing
+  standby_carts: 0          # carts the supervisor may call in
+  standby_call_min: 20      # [assumption] time for a standby cart to reach the gate
 
 machines:
   harvester:

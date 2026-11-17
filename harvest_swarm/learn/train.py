@@ -25,6 +25,7 @@ from torch import nn
 from ..config import ROOT, load_config
 from ..decision.rollout import RolloutPolicy
 from ..telemetry.metrics import TERMS, summarize
+from ..decision.dispatch import liveness_guard
 from .env import DispatchEnv
 from .nets import Actor, Critic, batch_obs
 from .policy import load_actor, save_actor
@@ -69,20 +70,23 @@ def episode(job: dict):
     while not env.done:
         obs = env.obs()
         n = len(env.acts)
-        label, logp = None, 0.0
+        label, logp, q = None, 0.0, None
         if expert is not None:
-            label = 0 if n == 1 else int(np.argmin(expert.evaluate(env.sim, env.cart, env.acts)))
+            q = np.zeros(1) if n == 1 else expert.evaluate(env.sim, env.cart, env.acts)
+            label = int(np.argmin(q))
         if mode == "expert" or (mode == "dagger" and (actor is None or rng.random() < job["beta"])):
             a = label
         elif mode == "ppo":
             lg = _logits(actor, obs)
             p = torch.softmax(lg, 0).numpy().astype(np.float64)
             a = int(rng.choice(n, p=p / p.sum()))
+            a, _ = liveness_guard(env.acts, obs["cand"], a, lg.numpy())
             logp = float(torch.log_softmax(lg, 0)[a])
         else:
-            a = int(torch.argmax(_logits(actor, obs)))
+            lg = _logits(actor, obs).numpy()
+            a, _ = liveness_guard(env.acts, obs["cand"], int(np.argmax(lg)), lg)
         r, dt = env.step(a)
-        steps.append({"obs": obs, "a": a, "label": label, "logp": logp, "r": r, "dt": dt})
+        steps.append({"obs": obs, "a": a, "label": label, "q": q, "logp": logp, "r": r, "dt": dt})
     s = summarize(env.sim)
     out = {k: s[k] for k in ("J", "W_idle_h", "T_h", "completed", "N_collision")}
     out.update(family=job["family"], seed=job["seed"], wall_s=time.time() - t0, decisions=len(steps))
@@ -102,6 +106,16 @@ def evaluate(actor, arch, workers, seeds=VAL_SEEDS, families=FAMILIES) -> dict:
             "per_family": {f: float(np.mean([r["J"] for r in res if r["family"] == f])) for f in families}}
 
 
+TAU = 300.0   # mxn; cost gaps well below this count as ties
+
+
+def soft_target(q: np.ndarray) -> np.ndarray:
+    """aggrevate-style target from the expert's cost-to-go of every action."""
+    z = -(q - q.min()) / TAU
+    e = np.exp(z - z.max())
+    return e / e.sum()
+
+
 def fit_supervised(actor, data, epochs, lr=1e-3, batch=256, seed=0):
     torch.manual_seed(seed)
     opt = torch.optim.Adam(actor.parameters(), lr=lr)
@@ -114,12 +128,16 @@ def fit_supervised(actor, data, epochs, lr=1e-3, batch=256, seed=0):
         for i in range(0, len(idx), batch):
             chunk = [data[j] for j in idx[i:i + batch]]
             b = batch_obs([d["obs"] for d in chunk])
-            y = torch.tensor([d["label"] for d in chunk])
-            loss = nn.functional.cross_entropy(actor(b["cand"], b["cmask"]), y)
+            width = b["cand"].shape[1]
+            tgt = torch.zeros(len(chunk), width)
+            for i, d in enumerate(chunk):
+                tgt[i, :len(d["q"])] = torch.as_tensor(soft_target(np.asarray(d["q"], float)))
+            logp = torch.log_softmax(actor(b["cand"], b["cmask"]), -1)
+            loss = -(tgt * logp.masked_fill(~b["cmask"], 0)).sum(-1).mean()
             opt.zero_grad()
             loss.backward()
             opt.step()
-            tot += float(loss) * len(chunk)
+            tot += float(loss.detach()) * len(chunk)
         losses.append(tot / len(data))
     actor.eval()
     return losses
@@ -130,6 +148,7 @@ def train_imitation(name: str, arch: dict, *, iters: int, episodes: int, epochs:
     torch.manual_seed(seed)
     actor = Actor(**arch)
     data, curve = [], []
+    best = (float("inf"), None, -1)
     t_start = time.time()
     for it in range(iters):
         beta = 1.0 if (it == 0 or not dagger) else 0.5 ** it
@@ -147,14 +166,19 @@ def train_imitation(name: str, arch: dict, *, iters: int, episodes: int, epochs:
                       "rollout_J": float(np.mean([o["J"] for _, o in results])), "val_J": val["J"],
                       "val_W": val["W_idle_h"], "collect_s": collect_s, "elapsed_s": time.time() - t_start})
         print(json.dumps(curve[-1]), flush=True)
-    meta = {"method": "dagger" if dagger else "bc", "arch": arch, "families": FAMILIES, "iters": iters,
+        if val["J"] < best[0]:
+            import copy
+            best = (val["J"], copy.deepcopy(actor.state_dict()), it)
+    # dagger's guarantee is for the best policy in the sequence, so keep the best on validation
+    actor.load_state_dict(best[1])
+    meta = {"method": "dagger" if dagger else "bc", "selected_iter": best[2], "loss": f"aggrevate soft targets, tau={TAU}", "arch": arch, "families": FAMILIES, "iters": iters,
             "episodes_per_iter": episodes, "epochs": epochs, "expert": f"rollout(nearest, H={horizon or 'full'})",
             "seed": seed, "train_seconds": time.time() - t_start, "curve": curve}
     save_actor(actor, name, meta)
     _write(name, meta)
     import pickle
     with (OUT / f"{name}_data.pkl").open("wb") as fh:
-        pickle.dump([{"cand": d["obs"]["cand"], "label": d["label"]} for d in data], fh)
+        pickle.dump([{"cand": d["obs"]["cand"], "label": d["label"], "q": d["q"]} for d in data], fh)
     return meta
 
 

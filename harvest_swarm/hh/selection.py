@@ -13,7 +13,7 @@ import numpy as np
 from sklearn.tree import DecisionTreeClassifier, export_text
 
 from ..config import ROOT
-from ..decision.dispatch import RULES, features
+from ..decision.dispatch import RULES, features, liveness_guard
 
 LOW_LEVEL = ["nearest", "fullest", "earliest_fill", "auction"]
 STATE_FEATURES = ["max_fill", "min_slack", "cart_fill", "free_carts", "silo_cycle", "night", "n_cand", "min_eta"]
@@ -66,7 +66,9 @@ class SelectionPolicy:
         acts, x = features(sim, c)
         k = int(self.clf.predict(state_summary(x)[None])[0])
         self.usage[k] += 1
-        return acts[int(np.argmax(self.rules[k].scores(x)))]
+        s = self.rules[k].scores(x)
+        i, _ = liveness_guard(acts, x, int(np.argmax(s)), s)
+        return acts[i]
 
 
 def load_selection(cfg: dict, **_):

@@ -1,6 +1,6 @@
 # breakdowns and a closing weather window, used for the supervisor experiments
 extends: ../base.yaml
 field: {family: disruption, rows: 40, cols: 70, obstacle_frac: 0.03, silo_road_m: 2000}
-fleet: {harvesters: 3, carts: 3}
+fleet: {harvesters: 3, carts: 2, standby_carts: 1}
 sim: {start_hour: 13.0}
-disruption: {breakdown_prob: 0.4, breakdown_hours: [1.5, 3.0], weather_deadline_h: 4.5}
+disruption: {breakdown_prob: 0.4, breakdown_hours: [1.5, 3.0], weather_deadline_h: 2.4}

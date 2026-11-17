@@ -62,6 +62,7 @@ class AutonomousAgriculturalRobot:
     fuel_used_l: float = 0.0
     idle_ticks: int = 0
     active: bool = True
+    joined_tick: int = 0            # >0 for machines called in during the run
     kind: str = "robot"
 
     @property

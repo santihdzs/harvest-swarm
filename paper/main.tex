@@ -63,18 +63,39 @@
 
 % Inline code
 \usepackage{listings}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{longtable}
+\lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, columns=fullflexible}
+\definecolor{loomaccent}{HTML}{BC80BD}
+\definecolor{loomink}{HTML}{323034}
 
 \setlength{\footnotesep}{0.5cm}
 %%%%%%%%%%%%%%%%%%%%%%%%%% DOCUMENT STARTS %%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
 
 \begin{document} 
 % Front page 
-\include{preamble/front-page}  
+\include{preamble/front-page}
+\include{preamble/abstract}
 \include{preamble/contents}
 
 % Sections
-\input{sections/Introduction}
-\input{sections/Conclusion}
+\input{sections/Introduccion}
+\input{sections/Problema}
+\input{sections/TrabajoRelacionado}
+\input{sections/Modelo}
+\input{sections/Ontologia}
+\input{sections/Arquitectura}
+\input{sections/Algoritmos}
+\input{sections/Aprendizaje}
+\input{sections/Hiperheuristicas}
+\input{sections/Supervisor}
+\input{sections/Visualizacion}
+\input{sections/Experimentos}
+\input{sections/Resultados}
+\input{sections/Etica}
+\input{sections/Reflexion}
+\input{sections/Conclusiones}
 
 \pagebreak
 
@@ -82,5 +103,8 @@
 \addcontentsline{toc}{section}{Referencias}
 \bibliographystyle{apalike}
 \bibliography{references}
+
+\appendix
+\input{appendices/appendix}
 
 \end{document}

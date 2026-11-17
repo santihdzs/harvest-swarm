@@ -1,0 +1,8 @@
+{"tick": 0, "actor": "scripted", "subject": "C0", "kind": "dispatch", "decision": "serve:H0", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 1676215376}
+{"tick": 0, "actor": "scripted", "subject": "C1", "kind": "dispatch", "decision": "silo:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 67625329}
+{"tick": 0, "actor": "scripted", "subject": "C2", "kind": "dispatch", "decision": "wait:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 664741045}
+{"tick": 8, "actor": "scripted", "subject": "C2", "kind": "dispatch", "decision": "wait:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 348535427}
+{"tick": 11, "actor": "scripted", "subject": "C0", "kind": "dispatch", "decision": "wait:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 2972917020}
+{"tick": 11, "actor": "scripted", "subject": "C2", "kind": "dispatch", "decision": "wait:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 559233857}
+{"tick": 11, "actor": "engine", "subject": "H0", "kind": "lifecycle", "decision": "EXIT", "rationale": "route complete and tank empty", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 1280046084}
+{"tick": 12, "actor": "engine", "subject": "C0", "kind": "dispatch", "decision": "silo:", "rationale": "", "alternatives": [], "constraint": null, "v": "1.2.0", "checksum": 2280678884}
