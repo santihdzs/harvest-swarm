@@ -100,7 +100,7 @@ def evolve(pop_size=40, generations=15, episodes=8, workers=8, seed=0, max_hours
     tb.register("mate", gp.cxOnePoint)
     tb.register("expr_mut", gp.genFull, min_=0, max_=2)
     tb.register("mutate", gp.mutUniform, expr=tb.expr_mut, pset=PSET)
-    limit = tools.staticLimit(key=operator.attrgetter("height"), max_value=8)
+    limit = gp.staticLimit(key=operator.attrgetter("height"), max_value=8)
     tb.decorate("mate", limit)
     tb.decorate("mutate", limit)
 
@@ -158,5 +158,6 @@ if __name__ == "__main__":
     ap.add_argument("--gens", type=int, default=15)
     ap.add_argument("--episodes", type=int, default=8)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--max-hours", type=float, default=6.0)
     a = ap.parse_args()
-    evolve(a.pop, a.gens, a.episodes, a.workers)
+    evolve(a.pop, a.gens, a.episodes, a.workers, max_hours=a.max_hours)

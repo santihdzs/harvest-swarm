@@ -39,6 +39,10 @@ Short version: **we kept the proposal**: wheat in Sonora, S7 700 combines plus 8
 - **Scenario generator** with families, three of them never seen in training.
 - **Ontology classes in code and logs**, mapped to IEEE 1872 / 1872.2 / 1873 / 7007.
 
-## Headline results
+## Headline results (20 fixed test seeds per configuration; full tables in `paper/tables/`)
 
-Filled in from `paper/tables/` after `reproduce`. See the final section of the paper.
+- **Safety:** 3,613 runs across every experiment, **0 collisions**. Only one run failed to finish: a learned policy blocked the gate at the very end. It is documented as a known weakness.
+- **Dispatch:** our proposal's "nearest cart" rule is hard to beat. The best rule wins in 5 of 7 field families, and our auction wins only on the ditch field (−3.2 %, p = 0.028). The **rollout planner** beats it everywhere it was run: about −11 % J and −34 % combine idle, at about 1 s per decision.
+- **Learning:** DAgger, MAPPO, DAgger + MAPPO, a residual learner and two hyper-heuristics all reach **parity, not gains**. An offline analysis shows why: the expert's edge depends on future cart states that the features do not encode. We report this honestly instead of tuning until a 1 % win appears.
+- **Strategy is where the money is:** the rule supervisor cuts J by **52 %** under breakdowns plus rain. Right-sizing the fleet cuts J by **18 % to 32 %**. A learned surrogate picks the fleet for never-seen fields within **0.7 %** of the exhaustive optimum.
+- **LLM supervisor:** a local 7B model behind the same validated tool API is 21 % worse than the rule supervisor. NemoClaw degrades safely to the rule supervisor when its sandbox is absent.

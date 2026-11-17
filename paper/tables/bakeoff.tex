@@ -1,0 +1,18 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Comparación de modelos de aprendizaje: cambio de $J$ contra la línea base (más cercana) en familias de entrenamiento y no vistas, y tiempo de entrenamiento.}
+\label{tab:bakeoff}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrrr}
+\hline
+modelo & $\Delta J$ entrenamiento & $\Delta J$ no vistas & min \\
+\hline
+DAgger MLP & -0.6 $\pm$ 0.9\% & +15.7 $\pm$ 23.4\% & 32 \\
+DAgger atención & +21.1 $\pm$ 44.8\% & +1.6 $\pm$ 1.5\% & 26 \\
+MAPPO & +8.3 $\pm$ 1.7\% & +4.9 $\pm$ 1.6\% & 11 \\
+DAgger + MAPPO & +4.3 $\pm$ 1.7\% & +2.3 $\pm$ 1.5\% & 2 \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}

@@ -1,1 +1,65 @@
-% filled from results
+\begin{frame}{Comparación principal: 7 familias, 20 semillas, pruebas pareadas}
+  \begin{columns}[T]
+    \begin{column}{0.6\textwidth}
+      \maybeimg{width=\linewidth}{ci_main.png}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \small
+      \begin{itemize}
+        \item \textbf{0 colisiones} en todas las corridas.
+        \item La regla \textbf{más cercana} es la mejor regla en 5 de 7 familias; la subasta gana solo en la zanja ($-3.2$\,\%, $p=0.028$ con Holm).
+        \item El \textbf{planificador rollout} es el mejor despachador: \textbf{\input{sections/num_rollout_j}} de $J$ y \textbf{\input{sections/num_rollout_w}} de ocio frente a la línea base.
+        \item Aprendido y GPHH: \textbf{paridad} con la regla.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{Línea punteada = la línea base de la propuesta. A la izquierda es mejor. El planificador rollout es caro (1 s por decisión) pero eso es tiempo real de sobra: un carro decide cada pocos minutos.}
+\end{frame}
+
+\begin{frame}{Por qué el aprendizaje empata y no gana}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \small
+      \begin{itemize}
+        \item El experto supera a la regla en solo \textbf{15\,\%} de los estados, por 0.17 mil MXN en promedio.
+        \item Su ventaja depende del futuro (qué carro quedará libre y dónde); las 18 características no lo capturan: un modelo de regresión tiene \textbf{cero} capacidad predictiva en estados reservados.
+        \item Mejores modelos: DAgger + MAPPO y GPHH, ambos a nivel de la regla en validación.
+        \item Resultado negativo honesto: lo que sí se despliega es el planificador.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \maybeimg{width=\linewidth}{generalisation.png}
+    \end{column}
+  \end{columns}
+  \note{No vendemos un uno por ciento. Medimos el techo, entrenamos cuatro tipos de modelos y explicamos con datos por qué no lo alcanzan.}
+\end{frame}
+
+\begin{frame}{Ablación de la recompensa y convergencia}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \maybeimg{width=\linewidth}{ablation.png}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \maybeimg{width=\linewidth}{convergence.png}
+    \end{column}
+  \end{columns}
+  \note{Cada barra es MAPPO reentrenado sin un término de J. Las curvas muestran la convergencia de DAgger, MAPPO y la GPHH.}
+\end{frame}
+
+\begin{frame}{Donde está el dinero: el tamaño de la flota}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \maybeimg{width=\linewidth}{fleet.png}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \small
+      \begin{itemize}
+        \item Familia ajustada (3 cosechadoras, silo a 3~km): de 2 a 4 carros, $J$ baja \textbf{18\,\%} y el ocio \textbf{69\,\%}.
+        \item Silo a 4~km: de 2 a 5 carros, $-32$\,\%.
+        \item La flota de la propuesta se queda corta cuando el silo está lejos.
+        \item Un modelo sustituto entrenado sin la familia evaluada recomienda la flota con \textbf{$\le$1\,\% de regret} en las tres familias no vistas, en milisegundos y sin simular.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \note{Aquí el aprendizaje sí rinde: reemplaza decenas de simulaciones por una predicción, y acierta en campos que nunca vio.}
+\end{frame}

@@ -1,6 +1,6 @@
 \section{Ontología y alineación con IEEE}\label{sec:ontologia}
 
-Usamos el vocabulario del curso como andamiaje del diseño: los nombres de las clases del código, el campo \texttt{class} de cada registro de telemetría y el manifiesto de cada corrida usan los mismos términos. El mapeo vive en un solo lugar (\texttt{harvest\_swarm/ontology.py}), y cada manifiesto lo incluye para que los registros se describan a sí mismos.
+Usamos el vocabulario del curso como andamiaje del diseño: los nombres de las clases del código, el campo \texttt{class} de cada registro de telemetría y el manifiesto de cada corrida usan los mismos términos. El mapeo vive en un solo lugar (\url{harvest_swarm/ontology.py}), y cada manifiesto lo incluye para que los registros se describan a sí mismos.
 
 Los cuatro estándares son de pago, así que verificamos los conceptos contra material abierto: notas sobre IEEE~1872-2015 \citep{ovgu_cora_notes}, la presentación de su estructura \citep{schlenoff2019cora}, el material del grupo de trabajo de 1872.2 \citep{ieee1872_2_wg}, el artículo de IEEE~1873 \citep{amigoni2018map} y los trabajos de los autores de 7007 \citep{prestes2021first7007,houghtaling2024ethical}. La tabla~\ref{tab:ontologia} marca qué conceptos vimos definidos textualmente (\emph{verificado}) y cuáles solo están cubiertos por el alcance del estándar (\emph{parcial}).
 
@@ -11,8 +11,8 @@ Los cuatro estándares son de pago, así que verificamos los conceptos contra ma
 		\toprule
 		clase (código) & concepto IEEE & justificación \\
 		\midrule
-		\texttt{AutonomousAgriculturalRobot} & CORA \emph{Robot} (dispositivo agentivo; SUMO Agent + Device), verificado & cada máquina percibe (telemetría), decide (política o ruta) y actúa físicamente (se mueve, transfiere grano) \\
-		\texttt{CombineHarvester}, \texttt{GrainCartTractor} & CORA \emph{Robot}, especializado & difieren en función y capacidad, no en naturaleza: son subclases y no conceptos nuevos \\
+		\texttt{Autonomous\-Agricultural\-Robot} & CORA \emph{Robot} (dispositivo agentivo; SUMO Agent + Device), verificado & cada máquina percibe (telemetría), decide (política o ruta) y actúa físicamente (se mueve, transfiere grano) \\
+		\texttt{Combine\-Harvester}, \texttt{Grain\-Cart\-Tractor} & CORA \emph{Robot}, especializado & difieren en función y capacidad, no en naturaleza: son subclases y no conceptos nuevos \\
 		flota (\texttt{Simulation.agents}) & CORA \emph{RobotGroup}, verificado & robots organizados para una meta común: cosechar y entregar el campo al menor $J$ \\
 		\texttt{Simulation} & CORA \emph{RoboticSystem}, verificado & robots más dispositivos de apoyo que no son robots: estación del silo, pipa de diésel, bus de radio \\
 		\texttt{Field} & CORA \emph{RoboticEnvironment}; IEEE~1873 mapa métrico de cuadrícula 2D con metadatos & ambiente físico equipado para el sistema (puerta, patio, camino). Su cuadrícula georreferenciada es un mapa métrico 1873 \\

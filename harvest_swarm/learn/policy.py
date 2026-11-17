@@ -25,11 +25,16 @@ def resid_choice(scores: np.ndarray, x: np.ndarray, margin: float) -> int:
 
 
 class LearnedPolicy:
-    def __init__(self, actor: Actor, name: str = "learned", head: str = "policy", margin: float = 0.0):
+    def __init__(self, actor: Actor, name: str = "learned", head: str = "policy", margin: float = 0.0,
+                 sample: bool = False):
         self.actor = actor.eval()
         self.name = name
         self.head = head
         self.margin = margin
+        # ppo policies are stochastic by construction and are evaluated by sampling;
+        # a fixed generator per run keeps every result reproducible
+        self.sample = sample
+        self.rng = np.random.default_rng(0)
 
     @torch.no_grad()
     def scores(self, x: np.ndarray) -> np.ndarray:
@@ -40,8 +45,19 @@ class LearnedPolicy:
     def decide(self, sim, c):
         acts, x = features(sim, c)
         s = self.scores(x)
-        pick = resid_choice(s, x, self.margin) if self.head == "regret" else int(np.argmax(s))
+        if self.head == "regret":
+            pick = resid_choice(s, x, self.margin)
+        elif self.sample:
+            p = np.exp(s - s.max())
+            pick = int(self.rng.choice(len(s), p=p / p.sum()))
+        else:
+            pick = int(np.argmax(s))
         i, guarded = liveness_guard(acts, x, pick, s)
+        # invalid-action mask: a cart with no room cannot receive grain, so it hauls
+        if acts[i].kind == "serve" and c.capacity_kg - c.load_kg < 0.02 * c.capacity_kg:
+            silo = [k for k, a in enumerate(acts) if a.kind == "silo"]
+            if silo:
+                i, guarded = silo[0], True
         if guarded:
             sim.m["liveness_overrides"] = sim.m.get("liveness_overrides", 0) + 1
         return acts[i]
@@ -63,7 +79,8 @@ def load_actor(name: str) -> tuple[Actor, dict]:
     return actor, meta
 
 
-def load_learned(cfg: dict, model: str = "dagger_attn", **_):
+def load_learned(cfg: dict, model: str = "dagger_ppo", **_):
     torch.set_num_threads(1)
     actor, meta = load_actor(model)
-    return LearnedPolicy(actor, name=model, head=meta.get("head", "policy"), margin=float(meta.get("margin", 0.0)))
+    return LearnedPolicy(actor, name=model, head=meta.get("head", "policy"), margin=float(meta.get("margin", 0.0)),
+                         sample=meta.get("method") == "ppo")

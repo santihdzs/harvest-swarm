@@ -45,7 +45,7 @@ COL = {"random": "#d9d9d9", "nearest": "#80b1d3", "fullest": "#bebada", "earlies
 TERM_COL = {"time": "#bc80bd", "distance": "#fb8072", "collision": "#d9d9d9", "idle": "#fdb462",
             "fuel": "#80b1d3", "soil": "#bebada", "labour": "#8dd3c7", "crop": "#b3de69"}
 LABEL = {"random": "aleatoria", "nearest": "más cercana", "fullest": "más llena", "earliest_fill": "llenado más próximo",
-         "auction": "subasta", "gphh": "GPHH", "selection_hh": "HH de selección", "learned": "aprendida (DAgger)",
+         "auction": "subasta", "gphh": "GPHH", "selection_hh": "HH de selección", "learned": "aprendida (DAgger+MAPPO)",
          "rollout": "oráculo (rollout)", "bc_attn": "BC", "dagger_mlp": "DAgger MLP", "dagger_attn": "DAgger atención",
          "ppo_attn": "MAPPO", "dagger_ppo": "DAgger + MAPPO"}
 FAM = {"train_medium": "mediano", "train_tight": "ajustado", "train_clustered": "agrupado", "train_lshape": "en L",
@@ -66,6 +66,9 @@ def load(name: str) -> pd.DataFrame:
     if not p.exists():
         return pd.DataFrame()
     df = pd.DataFrame([json.loads(l) for l in p.read_text().splitlines() if l.strip()])
+    # a run recomputed after a code or model change is appended later; keep the latest
+    if "case" in df:
+        df = df.drop_duplicates(subset=["case", "seed"], keep="last")
     if "case" in df:
         df[["group", "method"]] = df["case"].str.split("|", n=1, expand=True)
     return df
@@ -81,11 +84,20 @@ def latex_table(df: pd.DataFrame, name: str, caption: str, label: str, colfmt: s
     cols = list(df.columns)
     colfmt = colfmt or "l" + "r" * (len(cols) - 1)
     lines = [r"\begin{table}[H]", r"\centering", r"\small", rf"\caption{{{caption}}}", rf"\label{{{label}}}",
+             r"\begin{adjustbox}{max width=\textwidth}",
              rf"\begin{{tabular}}{{{colfmt}}}", r"\hline", " & ".join(tex(str(c)) for c in cols) + r" \\", r"\hline"]
     for _, r in df.iterrows():
         lines.append(" & ".join(tex(str(v)) for v in r.values) + r" \\")
-    lines += [r"\hline", r"\end{tabular}", r"\end{table}"]
+    lines += [r"\hline", r"\end{tabular}", r"\end{adjustbox}", r"\end{table}"]
     (TAB / f"{name}.tex").write_text("\n".join(lines) + "\n")
+
+
+def pair(df, group, a, b, col="J"):
+    """values of methods a and b on the seeds they share, aligned."""
+    x = df[(df.group == group) & (df.method == a)].set_index("seed")[col]
+    y = df[(df.group == group) & (df.method == b)].set_index("seed")[col]
+    common = sorted(set(x.index) & set(y.index))
+    return x.loc[common].values, y.loc[common].values
 
 
 def fmt(m, h, d=0):
@@ -125,12 +137,14 @@ def table_main(df):
         r = {"método": LABEL.get(m, m)}
         for f in fams:
             s = df[(df.group == f) & (df.method == m)].J
-            if len(s):
+            if len(s) >= 2:
                 mu, h = ci95(s / 1000)
                 r[FAM[f]] = f"{mu:.1f} $\\pm$ {h:.1f}"
+            else:
+                r[FAM[f]] = "--"
         rows.append(r)
     latex_table(pd.DataFrame(rows), "e2_main",
-                "Costo total $J$ (miles de MXN), media $\\pm$ IC 95\\% sobre 20 semillas de prueba. "
+                "Costo total $J$ (miles de MXN), media $\\pm$ IC 95\\% sobre 20 semillas de prueba (10 para el oráculo). "
                 "* = familia nunca vista en entrenamiento.", "tab:main", "l" + "c" * len(fams))
 
 
@@ -138,25 +152,25 @@ def table_tests(df):
     """paired tests of every method against the proposal baseline (nearest), holm-corrected."""
     rows, ps = [], []
     for f in [f for f in FAM if f in set(df.group)]:
-        base = df[(df.group == f) & (df.method == "nearest")].sort_values("seed")
-        for m in ["auction", "gphh", "selection_hh", "learned", "rollout"]:
-            s = df[(df.group == f) & (df.method == m)].sort_values("seed")
-            if len(s) != len(base) or len(s) < 3:
+        for m in ["fullest", "earliest_fill", "auction", "selection_hh", "gphh", "learned", "rollout"]:
+            a, b = pair(df, f, m, "nearest")
+            if len(a) < 3:
                 continue
-            pj = paired(s.J.values, base.J.values)
-            pw = paired(s.W_idle_h.values, base.W_idle_h.values)
-            rows.append({"familia": FAM[f], "método": LABEL[m], "dJ": pj["rel"], "dW": pw["rel"], "p": pj["p_wilcoxon"], "dz": pj["cohen_dz"]})
+            pj = paired(a, b)
+            pw = paired(*pair(df, f, m, "nearest", "W_idle_h"))
+            rows.append({"familia": FAM[f], "método": LABEL[m], "n": len(a), "dJ": pj["rel"], "dW": pw["rel"],
+                         "p": pj["p_wilcoxon"], "dz": pj["cohen_dz"]})
             ps.append(pj["p_wilcoxon"])
     if not rows:
         return
     adj = holm(ps)
-    out = [{"familia": r["familia"], "método": r["método"], "$\\Delta J$": f"{100 * r['dJ']:+.1f}\\%",
+    out = [{"familia": r["familia"], "método": r["método"], "n": r["n"], "$\\Delta J$": f"{100 * r['dJ']:+.1f}\\%",
             "$\\Delta W_{ocio}$": f"{100 * r['dW']:+.1f}\\%", "$p$ (Holm)": f"{a:.3g}", "$d_z$": f"{r['dz']:.2f}",
             "": "*" if a < 0.05 else ""} for r, a in zip(rows, adj)]
     latex_table(pd.DataFrame(out), "e2_tests",
                 "Comparación pareada contra la línea base de la propuesta (más cercana): cambio relativo en $J$ y en "
                 "ocio de cosechadoras, prueba de rangos con signo de Wilcoxon con corrección de Holm, tamaño de efecto $d_z$.",
-                "tab:tests", "llrrrrc")
+                "tab:tests", "llrrrrrc")
     pd.DataFrame(out).to_csv(TAB / "e2_tests.csv", index=False)
 
 
@@ -220,9 +234,8 @@ def fig_generalisation(df):
     for k, m in enumerate(methods):
         vals, errs = [], []
         for f in fams:
-            b = df[(df.group == f) & (df.method == "nearest")].sort_values("seed").J.values
-            s = df[(df.group == f) & (df.method == m)].sort_values("seed").J.values
-            if len(s) == len(b) and len(s):
+            s, b = pair(df, f, m, "nearest")
+            if len(s):
                 mu, h = ci95(100 * (s - b) / b)
             else:
                 mu, h = np.nan, 0
@@ -273,10 +286,11 @@ def fig_bakeoff():
         for split, fs in (("entrenamiento", [f for f in fams if f.startswith("train")]), ("no vistas", [f for f in fams if f.startswith("holdout")])):
             rel = []
             for f in fs:
-                b = main[(main.group == f) & (main.method == "nearest")].sort_values("seed").J.values
-                s = df[(df.group == f) & (df.method == m)].sort_values("seed").J.values
-                if len(b) == len(s) and len(s):
-                    rel.extend(100 * (s - b) / b)
+                b = main[(main.group == f) & (main.method == "nearest")].set_index("seed").J
+                s = df[(df.group == f) & (df.method == m)].set_index("seed").J
+                common = sorted(set(b.index) & set(s.index))
+                if common:
+                    rel.extend(100 * (s.loc[common].values - b.loc[common].values) / b.loc[common].values)
             if rel:
                 mu, h = ci95(rel)
                 r[f"$\\Delta J$ {split}"] = f"{mu:+.1f} $\\pm$ {h:.1f}\\%"
@@ -290,13 +304,13 @@ def fig_bakeoff():
 def fig_convergence():
     panels = []
     for name, key, ylab in (("dagger_attn", "val_J", "J validación"), ("ppo_attn", "val_J", "J validación"),
-                            ("gphh", "best", "mejor J (gen.)")):
+                            ("dagger_ppo", "val_J", "J validación"), ("gphh", "best", "mejor J (gen.)")):
         p = TRAINING / f"{name}.json"
         if p.exists():
             panels.append((name, json.loads(p.read_text()), key, ylab))
     if not panels:
         return
-    fig, axes = plt.subplots(1, len(panels), figsize=(3.0 * len(panels), 2.6), squeeze=False)
+    fig, axes = plt.subplots(1, len(panels), figsize=(2.6 * len(panels), 2.6), squeeze=False)
     for ax, (name, meta, key, ylab) in zip(axes[0], panels):
         curve = meta["curve"]
         xs = [c.get("iter", c.get("gen")) for c in curve if key in c]
@@ -307,6 +321,7 @@ def fig_convergence():
         if name.startswith("ppo"):
             ax.plot([c["iter"] for c in curve], [c["train_J"] / 1000 for c in curve], "-", color="#d9d9d9", lw=0.8, label="entrenamiento")
         ax.set_title(LABEL.get(name, name))
+        ax.set_xlim(left=-0.5)
         ax.set_xlabel("iteración" if name != "gphh" else "generación")
         ax.set_ylabel(ylab + " (miles MXN)")
     fig.tight_layout()
@@ -317,16 +332,18 @@ def fig_ablation():
     df = load("e3_ablation")
     if df.empty:
         return
-    full = df[df.method == "ppo_attn"]
+    # reference: the same mappo with the full reward and the same 25 iterations
+    full = df[df.method == "ablate_none"]
     rows, terms = [], []
     for t in TERMS:
         s = df[df.method == f"ablate_{t}"]
         if s.empty or full.empty:
             continue
-        a = s.sort_values(["group", "seed"])
-        b = full.sort_values(["group", "seed"])
-        if len(a) != len(b):
+        m = s.merge(full, on=["group", "seed"], suffixes=("", "_ref"))
+        if m.empty:
             continue
+        a = m[["J", "W_idle_h", "N_double", "E_fuel_l"]]
+        b = m[["J_ref", "W_idle_h_ref", "N_double_ref", "E_fuel_l_ref"]].set_axis(["J", "W_idle_h", "N_double", "E_fuel_l"], axis=1)
         res = paired(a.J.values, b.J.values)
         rows.append({"término retirado": t, "$\\Delta J$": f"{100 * res['rel']:+.1f}\\%",
                      "$\\Delta W_{ocio}$": f"{100 * paired(a.W_idle_h.values, b.W_idle_h.values)['rel']:+.1f}\\%",
@@ -336,7 +353,7 @@ def fig_ablation():
         terms.append((t, res["rel"], res["ci"] / b.J.mean()))
     if not rows:
         return
-    latex_table(pd.DataFrame(rows), "ablation", "Ablación de la recompensa: cambio respecto a MAPPO con la recompensa completa al retirar un término (familias de entrenamiento, 20 semillas).", "tab:ablation")
+    latex_table(pd.DataFrame(rows), "ablation", "Ablación de la recompensa: cambio respecto a MAPPO con la recompensa completa y el mismo presupuesto de 25 iteraciones, al retirar un término (familias de entrenamiento, 20 semillas). El término de colisión vale cero en todas las corridas, así que su fila es un control placebo que mide el ruido del entrenamiento.", "tab:ablation")
     fig, ax = plt.subplots(figsize=(4.8, 2.6))
     ax.barh([t for t, _, _ in terms], [100 * r for _, r, _ in terms], xerr=[100 * c for _, _, c in terms],
             color=[TERM_COL[t] for t, _, _ in terms], error_kw={"elinewidth": 0.7})
@@ -368,8 +385,11 @@ def fig_fleet():
     axes[1].set_ylabel("ocio de cosechadoras (h)")
     for ax in axes:
         ax.set_xticks([1, 2, 3, 4, 5])
-    axes[0].legend(loc="upper center", bbox_to_anchor=(1.1, -0.22), ncol=4, frameon=False)
-    fig.tight_layout()
+        ax.axvspan(4.5, 5.5, color="#d9d9d9", alpha=0.5, lw=0)
+    axes[0].text(4.55, axes[0].get_ylim()[1] * 0.97, "fuera de\npresupuesto", fontsize=7, va="top")
+    h, l = axes[0].get_legend_handles_labels()
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
+    fig.legend(h, l, loc="lower center", ncol=4, frameon=False)
     save(fig, "fleet")
     from harvest_swarm.experiments import family
     c = family("train_tight")
@@ -436,18 +456,26 @@ def table_supervisor():
     df = load("e5_supervisor")
     if df.empty:
         return
+    names = {"none": "ninguno", "rule": "reglas (línea base)", "llm": "NemoClaw (sin sandbox: respaldo)",
+             "llm_local": "LLM local 7B (arnés)"}
+    by = {m.split("+")[-1]: g.sort_values("seed") for m, g in df.groupby("method")}
     rows = []
-    base = df[df.method.str.endswith("none")].sort_values("seed")
-    for m, s in df.groupby("method", sort=False):
-        s = s.sort_values("seed")
-        r = {"supervisor": m.split("+")[-1] if "+" in m else m, "J (miles MXN)": fmt(*ci95(s.J / 1000), 1),
-             "T (h)": f"{s.T_h.mean():.2f}", "cultivo perdido (t)": f"{(s.unharvested_kg.mean()) / 1000:.2f}",
-             "directivas": f"{s.get('directives', pd.Series([0])).mean():.1f}",
-             "respaldo": f"{s.get('fallbacks', pd.Series([0])).mean():.1f}"}
-        if not m.endswith("none") and len(s) == len(base):
-            r["p"] = f"{paired(s.J.values, base.J.values)['p_wilcoxon']:.3g}"
+    for key in ("none", "rule", "llm", "llm_local"):
+        if key not in by:
+            continue
+        s = by[key]
+        r = {"supervisor": names[key], "J (miles MXN)": fmt(*ci95(s.J / 1000), 1), "T (h)": f"{s.T_h.mean():.2f}",
+             "cultivo perdido (t)": f"{s.unharvested_kg.mean() / 1000:.1f}",
+             "directivas": f"{s['directives'].mean():.1f}" if "directives" in s else "0",
+             "inválidas": f"{s['invalid_directives'].mean():.1f}" if "invalid_directives" in s else "0",
+             "latencia (s)": f"{s['mean_latency_s'].mean():.1f}" if "mean_latency_s" in s else "0"}
+        r["$p$ vs ninguno"] = "--" if key == "none" else f"{paired(s.J.values, by['none'].J.values)['p_wilcoxon']:.2g}"
+        r["$p$ vs reglas"] = "--" if key in ("none", "rule") else f"{paired(s.J.values, by['rule'].J.values)['p_wilcoxon']:.2g}"
         rows.append(r)
-    latex_table(pd.DataFrame(rows), "supervisor", "Capa de supervisión estratégica en la familia con descomposturas y ventana climática (20 semillas). El modo llm recurre al supervisor de reglas cuando el sandbox no está disponible.", "tab:supervisor")
+    latex_table(pd.DataFrame(rows), "supervisor",
+                "Capa estratégica en la familia con descomposturas y ventana climática de 2.4~h (20 semillas, despacho por subasta). "
+                "Sin el sandbox instalado, el modo NemoClaw recurre al supervisor de reglas en cada llamada. Prueba de Wilcoxon pareada.",
+                "tab:supervisor", "lcccccccc")
 
 
 def table_robustness():
@@ -516,6 +544,21 @@ def fig_heatmaps():
     save(fig, "compaction_heatmaps")
 
 
+def headline_numbers(df):
+    """pooled paired change of the rollout planner vs nearest, written for the slides."""
+    out = ROOT / "slides" / "sections"
+    rel_j, rel_w = [], []
+    for f in FAM:
+        a, b = pair(df, f, "rollout", "nearest")
+        aw, bw = pair(df, f, "rollout", "nearest", "W_idle_h")
+        rel_j.extend((a - b) / b)
+        rel_w.extend((aw - bw) / np.maximum(bw, 1e-9))
+    if rel_j:
+        (out / "num_rollout_j.tex").write_text(f"{100 * np.mean(rel_j):+.1f}\\,\\%")
+        (out / "num_rollout_w.tex").write_text(f"{100 * np.mean(rel_w):+.1f}\\,\\%")
+        print("rollout vs nearest pooled:", round(100 * np.mean(rel_j), 1), round(100 * np.mean(rel_w), 1), "n", len(rel_j))
+
+
 def main():
     table_e1()
     df = main_frame()
@@ -526,6 +569,7 @@ def main():
         fig_jdecomp(df)
         fig_generalisation(df)
         table_cost(df)
+        headline_numbers(df)
     fig_bakeoff()
     fig_convergence()
     fig_ablation()

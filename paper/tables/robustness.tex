@@ -1,0 +1,20 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Robustez ante pérdida de mensajes: los comandos corruptos llevan al agente al estado SAFE\_HOLD y nunca a una violación.}
+\label{tab:robustness}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrrrr}
+\hline
+pérdida de comandos & política & J (miles MXN) & comandos perdidos & colisiones \\
+\hline
+0.0 & subasta & 29.0 $\pm$ 0.7 & 0.0 & 0 \\
+0.05 & subasta & 29.2 $\pm$ 0.8 & 7.7 & 0 \\
+0.2 & subasta & 29.4 $\pm$ 0.7 & 25.0 & 0 \\
+0.0 & aprendida (DAgger+MAPPO) & 30.5 $\pm$ 1.4 & 0.0 & 0 \\
+0.05 & aprendida (DAgger+MAPPO) & 29.9 $\pm$ 1.1 & 2.2 & 0 \\
+0.2 & aprendida (DAgger+MAPPO) & 30.5 $\pm$ 1.1 & 10.2 & 0 \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}

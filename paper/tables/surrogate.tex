@@ -3,17 +3,19 @@
 \small
 \caption{Dimensionamiento amortizado: un modelo sustituto (gradient boosting) entrenado sin la familia evaluada recomienda el número de carros; regret = sobrecosto frente al óptimo por búsqueda exhaustiva.}
 \label{tab:surrogate}
+\begin{adjustbox}{max width=\textwidth}
 \begin{tabular}{lrrr}
 \hline
 familia & recomendado & óptimo real & regret (\%) \\
 \hline
-zanja* & 4 & 3 & 0.8 \\
+zanja* & 4 & 3 & 0.7 \\
 lejano* & 5 & 5 & 0.0 \\
 grande* & 5 & 5 & 0.0 \\
-agrupado & 3 & 4 & 4.6 \\
-en L & 5 & 4 & 0.1 \\
-mediano & 4 & 2 & 9.7 \\
+agrupado & 3 & 4 & 2.2 \\
+en L & 4 & 4 & 0.0 \\
+mediano & 5 & 2 & 22.1 \\
 ajustado & 5 & 5 & 0.0 \\
 \hline
 \end{tabular}
+\end{adjustbox}
 \end{table}

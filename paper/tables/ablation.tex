@@ -1,0 +1,22 @@
+\begin{table}[H]
+\centering
+\small
+\caption{Ablación de la recompensa: cambio respecto a MAPPO con la recompensa completa y el mismo presupuesto de 25 iteraciones, al retirar un término (familias de entrenamiento, 20 semillas). El término de colisión vale cero en todas las corridas, así que su fila es un control placebo que mide el ruido del entrenamiento.}
+\label{tab:ablation}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrrrrr}
+\hline
+término retirado & $\Delta J$ & $\Delta W_{ocio}$ & $\Delta$ suelo & $\Delta$ combustible & $p$ \\
+\hline
+time & -4.3\% & -10.1\% & +0.5\% & -3.6\% & 0.000187 \\
+distance & -7.3\% & -17.6\% & +0.1\% & -6.6\% & 2.22e-10 \\
+collision & +0.0\% & +0.0\% & +0.0\% & +0.0\% & 1 \\
+idle & +3.2\% & +7.0\% & +1.3\% & +2.6\% & 0.0481 \\
+fuel & -1.9\% & -7.7\% & +7.5\% & -1.9\% & 0.0736 \\
+soil & -1.1\% & -5.4\% & +6.2\% & -1.3\% & 0.357 \\
+labour & -4.4\% & -10.1\% & +1.3\% & -3.8\% & 1.58e-05 \\
+crop & -9.1\% & -18.1\% & -5.4\% & -7.4\% & 2.05e-12 \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}

@@ -29,7 +29,7 @@ RES = ROOT / "results"
 TRAIN = ["train_medium", "train_tight", "train_clustered", "train_lshape"]
 HOLDOUT = ["holdout_large", "holdout_ditch", "holdout_far"]
 RULES = ["nearest", "fullest", "earliest_fill", "auction"]
-LEARNED = os.environ.get("LEARNED_MODEL", "dagger_attn")
+LEARNED = os.environ.get("LEARNED_MODEL", "dagger_ppo")
 
 
 def sh(*cmd):
@@ -45,8 +45,9 @@ def train_all():
     train(load_config(), "dagger_attn_data.pkl")
     sh(*py, "harvest_swarm.learn.train", "ppo", "--name", "ppo_attn", "--iters", "40", "--episodes", "18")
     sh(*py, "harvest_swarm.learn.train", "ppo", "--name", "dagger_ppo", "--init", "dagger_attn", "--iters", "20", "--episodes", "18", "--lr", "1e-4")
-    sh(*py, "harvest_swarm.hh.gphh", "--pop", "40", "--gens", "12", "--episodes", "8")
+    sh(*py, "harvest_swarm.hh.gphh", "--pop", "24", "--gens", "8", "--episodes", "6")
     from harvest_swarm.telemetry.metrics import TERMS
+    sh(*py, "harvest_swarm.learn.train", "ppo", "--name", "ablate_none", "--iters", "25", "--episodes", "18")
     for t in TERMS:
         sh(*py, "harvest_swarm.learn.train", "ppo", "--name", f"ablate_{t}", "--drop-term", t, "--iters", "25", "--episodes", "18")
     sh(*py, "harvest_swarm.learn.train", "dagger", "--name", "dagger_mlp", "--attention", "0", "--iters", "3", "--episodes", "27", "--epochs", "40")
@@ -74,12 +75,17 @@ def e2_rules():
 
 
 def e2_learned():
-    pols = ["gphh", "learned"]
-    return run("e2_main", [(f"{fam}|{p}", family(fam), spec(p)) for fam in TRAIN + HOLDOUT for p in pols], seeds=SEEDS)
+    return run("e2_main", [(f"{fam}|learned", family(fam), spec("learned")) for fam in TRAIN + HOLDOUT], seeds=SEEDS)
+
+
+def e2_gphh():
+    return run("e2_main", [(f"{fam}|gphh", family(fam), spec("gphh")) for fam in TRAIN + HOLDOUT], seeds=SEEDS)
 
 
 def e2_oracle():
-    return run("e2_oracle", [(f"{fam}|rollout", family(fam), spec("rollout")) for fam in TRAIN + HOLDOUT], seeds=SEEDS)
+    """the rollout expert costs about 1 s per decision, so it runs on the first 10 test
+    seeds of each family; comparisons against it are paired on those seeds."""
+    return run("e2_oracle", [(f"{fam}|rollout", family(fam), spec("rollout")) for fam in TRAIN + HOLDOUT], seeds=SEEDS[:10])
 
 
 def e2b_learning_bakeoff():
@@ -91,7 +97,7 @@ def e2b_learning_bakeoff():
 
 def e3_ablation():
     from harvest_swarm.telemetry.metrics import TERMS
-    models = ["ppo_attn", *[f"ablate_{t}" for t in TERMS]]
+    models = ["ablate_none", *[f"ablate_{t}" for t in TERMS]]
     cases = [(f"{fam}|{m}", family(fam), {"policy": "learned", "model": m, "label": m})
              for fam in TRAIN for m in models if (ROOT / "models" / f"{m}.pt").exists()]
     return run("e3_ablation", cases, seeds=SEEDS)
@@ -145,7 +151,7 @@ def main():
     if os.environ.get("RETRAIN") == "1":
         train_all()
     out = {}
-    for f in (e1_baseline_three_seeds, e2_rules, e2_learned, e2_oracle, e2b_learning_bakeoff, e3_ablation, e4_fleet, e4b_fleet_grid, e5_supervisor, e6_robustness):
+    for f in (e1_baseline_three_seeds, e2_rules, e2_learned, e2_gphh, e2_oracle, e2b_learning_bakeoff, e3_ablation, e4_fleet, e4b_fleet_grid, e5_supervisor, e6_robustness):
         print(f"== {f.__name__}", flush=True)
         out[f.__name__] = len(f())
     sh(sys.executable, "scripts/conflicts.py")

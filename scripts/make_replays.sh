@@ -9,5 +9,5 @@ mkdir -p "$D"
 run() { uv run harvest-swarm run --config "$1" --seed "$2" --policy "$3" ${4:+--model $4} --record --out "results/demo/$5" > /dev/null; cp "results/demo/$5/replay.json" "$D/$6"; }
 run scenarios/train_tight.yaml 10001 learned "$M" tight_learned default.json
 run scenarios/train_tight.yaml 10000 nearest "" tight_nearest split_a.json
-run scenarios/train_tight.yaml 10000 learned "$M" tight_learned_split split_b.json
+run scenarios/train_tight.yaml 10000 rollout "" tight_rollout split_b.json
 ls -la "$D"

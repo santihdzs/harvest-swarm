@@ -1,1 +1,12 @@
-% filled from results
+\textbf{Descomposturas + lluvia a las 2.4~h} (20 semillas)\\[0.3em]
+\begin{tabular}{lrr}
+\toprule
+supervisor & $J$ (miles) & perdido (t) \\
+\midrule
+ninguno & 347 & 49.4 \\
+reglas & \textbf{165} & \textbf{14.2} \\
+NemoClaw sin sandbox & 165 & 14.2 \\
+LLM local 7B & 200 & 21.2 \\
+\bottomrule
+\end{tabular}\\[0.4em]
+Reglas: $-52$\,\% ($p<10^{-4}$). LLM 7B: $+21$\,\% vs reglas ($p=0.027$), 1.9 directivas inválidas por corrida (todas bloqueadas), 6.9~s por turno.

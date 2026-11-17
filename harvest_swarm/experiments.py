@@ -46,20 +46,39 @@ def _job(args):
     return res
 
 
-def code_version() -> str:
-    """hash of the simulator and policy sources, so cached runs expire when code changes."""
+def _hash_files(paths) -> str:
     import hashlib
     h = hashlib.sha256()
-    for p in sorted((ROOT / "harvest_swarm").rglob("*.py")):
-        h.update(p.read_bytes())
+    for p in paths:
+        if p.exists():
+            h.update(p.read_bytes())
     return h.hexdigest()[:10]
+
+
+def code_version() -> str:
+    """hash of everything that changes simulated outcomes for a given policy."""
+    pkg = ROOT / "harvest_swarm"
+    files = [pkg / "config.py"] + [p for d in ("world", "sim", "decision", "telemetry", "supervisor")
+                                   for p in sorted((pkg / d).rglob("*.py"))]
+    return _hash_files(files)
 
 
 CODE = code_version()
 
 
+def _artefacts(spec) -> str:
+    """learned and evolved policies also depend on their code and model files."""
+    pkg, models = ROOT / "harvest_swarm", ROOT / "models"
+    name = spec.get("policy")
+    if name in ("learned", "bc", "dagger", "ppo", "mappo"):
+        return _hash_files(sorted((pkg / "learn").rglob("*.py")) + [models / f"{spec.get('model', 'dagger_ppo')}.pt"])
+    if name in ("gphh", "selection_hh"):
+        return _hash_files(sorted((pkg / "hh").rglob("*.py")) + [models / "gphh.json", models / "selection_hh.pkl"])
+    return ""
+
+
 def _key(cfg, seed, spec):
-    return f"{CODE}|{config_hash(cfg)}|{json.dumps(spec, sort_keys=True)}|{seed}"
+    return f"{CODE}{_artefacts(spec)}|{config_hash(cfg)}|{json.dumps(spec, sort_keys=True)}|{seed}"
 
 
 def run(exp: str, cases: list[tuple[str, dict, dict]], seeds=TEST_SEEDS, workers: int | None = None) -> list[dict]:

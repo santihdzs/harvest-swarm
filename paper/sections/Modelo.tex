@@ -1,6 +1,6 @@
 \section{Modelo formal}\label{sec:modelo}
 
-Cada símbolo de esta sección corresponde a un nombre en el código (\texttt{harvest\_swarm/sim/engine.py}), y cada número a un parámetro en \texttt{configs/base.yaml} con su fuente (tabla~\ref{tab:parametros}).
+Cada símbolo de esta sección corresponde a un nombre en el código (\url{harvest_swarm/sim/engine.py}), y cada número a un parámetro en \url{configs/base.yaml} con su fuente (tabla~\ref{tab:parametros}).
 
 \subsection{Tiempo, espacio y unidades}
 El tiempo es discreto, $t\in\{0,1,\dots\}$, con $\Delta t=3$~s. El campo es una cuadrícula $G$ de $R\times C$ celdas con vecindad 4. El lado de celda $s=12.2$~m es el ancho de un cabezal \emph{draper} de 40~pies, de modo que \textbf{una pasada cubre exactamente una celda} y una celda contiene $y_i = Y s^2/10^4$~t de grano (94.2~kg con $Y=6.33$~t/ha). Una máquina a velocidad $v$ necesita $k=\mathrm{round}(s/(v\Delta t))$ ticks por celda: la cosechadora tarda 2 ticks cortando (7.3~km/h efectivos) y 1 sobre rastrojo, y el carro 1 tick (14.6~km/h). Al entrar a una celda, el agente permanece $k-1$ ticks en ella.
@@ -37,10 +37,11 @@ que es la fórmula del curso con el tope de flujo del sinfín ($\mu_h\Delta t=35
 \subsection{Restricciones}
 Para todo $t$ y todo par de agentes $k\neq l$ (\texttt{sim/rules.py}):
 \begin{align}
-	&\text{R1: } p_k(t)\in G\cup\{\varnothing\} \qquad \text{R2: } \kappa_{p_k(t)}\neq\textsc{obstacle} \qquad \text{R3: } p_k(t+1)\in\{p_k(t)\}\cup N(p_k(t))\nonumber\\
-	&\text{R4: } p_k(t)\neq p_l(t) \qquad \text{R5: } \neg\big(p_k(t+1)=p_l(t)\wedge p_l(t+1)=p_k(t)\big) \qquad \text{R6: sin ciclos de rotación}\nonumber\\
-	&\text{R7: } \delta>0 \Rightarrow \lVert p_h-p_r\rVert_1=1 \qquad \text{R8: } 0\le q_k\le Q_k \qquad \text{R9: } f_k=0\Rightarrow p_k(t+1)=p_k(t)\nonumber\\
-	&\text{R10: horas del operador} \le J_{\text{tipo}}+3 \text{ (LFT art.~61 y 66)}
+	&\text{R1: } p_k(t)\in G\cup\{\varnothing\} && \text{R2: } \kappa_{p_k(t)}\neq\textsc{obstacle}\nonumber\\
+	&\text{R3: } p_k(t+1)\in\{p_k(t)\}\cup N(p_k(t)) && \text{R4: } p_k(t)\neq p_l(t)\nonumber\\
+	&\text{R5: } \neg\big(p_k(t+1)=p_l(t)\wedge p_l(t+1)=p_k(t)\big) && \text{R6: sin ciclos de rotación}\nonumber\\
+	&\text{R7: } \delta>0 \Rightarrow \lVert p_h-p_r\rVert_1=1 && \text{R8: } 0\le q_k\le Q_k\nonumber\\
+	&\text{R9: } f_k=0\Rightarrow p_k(t+1)=p_k(t) && \text{R10: horas del operador} \le J_{\text{tipo}}+3
 \end{align}
 El escudo convierte en espera cualquier propuesta que viole R1--R6 o R9. R7 y R8 se cumplen por construcción. R10 se hace cumplir con cambios de turno. Una auditoría independiente (\texttt{joint\_move\_valid}) revisa cada tick y cuenta cualquier violación en $N_{\text{coll}}$.
 
@@ -52,7 +53,7 @@ El escudo convierte en espera cualquier propuesta que viole R1--R6 o R9. R7 y R8
 \begin{table}[H]
 	\centering\small
 	\caption{Términos de $J$, sus pesos y su justificación.}\label{tab:j}
-	\begin{tabularx}{\textwidth}{lp{3.6cm}rX}
+	\begin{tabularx}{\textwidth}{lp{3.2cm}p{2.6cm}X}
 		\toprule
 		término & definición & peso & justificación \\
 		\midrule
@@ -73,6 +74,7 @@ Combustible, operadores y cultivo son flujo de caja directo. Tiempo y distancia 
 \begin{table}[H]
 	\centering\small
 	\caption{Parámetros físicos y económicos principales con su fuente. Los marcados como supuesto se discuten en \texttt{docs/parameters.md}.}\label{tab:parametros}
+	\begin{adjustbox}{max width=\textwidth}
 	\begin{tabular}{lrl}
 		\toprule
 		parámetro & valor & fuente \\
@@ -95,4 +97,5 @@ Combustible, operadores y cultivo son flujo de caja directo. Tiempo y distancia 
 		velocidades del carro & 15 campo / 25 camino km/h & supuesto \\
 		\bottomrule
 	\end{tabular}
+	\end{adjustbox}
 \end{table}

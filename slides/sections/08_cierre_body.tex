@@ -1,1 +1,23 @@
-% filled from results
+\begin{frame}{Lo que salió mal y lo que aprendimos}
+  \small
+  \begin{itemize}
+    \item \textbf{La auditoría encontró un error del escudo} (1 colisión en la semilla 1): las celdas de agentes detenidos no contaban como ocupadas. Corregido y probado con 2\,000 movimientos aleatorios.
+    \item \textbf{Un error de seguimiento duplicaba el ocio}: 1.2--1.5~h $\rightarrow$ 0.4--0.7~h al corregirlo. Lo delató la métrica, no la animación.
+    \item \textbf{Un bloqueo cara a cara} entre cosechadoras dejó una corrida 20~h detenida: el escudo da seguridad, no avance. Regla de paso lateral, prueba de regresión y caché versionada por código.
+    \item \textbf{La imitación falló tres veces} (BC 219k, DAgger 1.39M, última iteración 49\,\% peor que la mejor) antes de entender por qué no puede ganar.
+    \item \textbf{El LLM propuso 8 de 10 directivas inválidas} en su primera prueba; el validador las bloqueó todas.
+  \end{itemize}
+  \note{Cada punto viene con el número del registro. Es la parte de la rúbrica de reflexión: decisiones y fallas concretas, no frases genéricas.}
+\end{frame}
+
+\begin{frame}{Conclusiones}
+  \small
+  \begin{itemize}
+    \item Un sistema multiagente \textbf{seguro por construcción} (0 colisiones, LFT respetada) con $J$ en pesos y cada parámetro con fuente.
+    \item Las decisiones con más valor no son las de cada minuto sino las \textbf{estratégicas}: supervisor ($-52$\,\% ante contingencias) y \textbf{tamaño de flota} ($-20$ a $-32$\,\%).
+    \item Para el despacho, la regla más cercana es difícil de superar; el planificador rollout sí lo hace a 1~s por decisión.
+    \item El aprendizaje aporta donde hay señal (flota amortizada, $\le$1\,\% de regret en campos no vistos) y lo medimos con honestidad donde no la hay.
+  \end{itemize}
+  \textbf{Siguiente}: terreno real de John Deere (cargador GeoJSON listo), sandbox NemoClaw con un modelo más capaz, características que codifiquen el futuro de los carros.
+  \note{Cerrar con el valor para John Deere: el sistema dice cuántos carros llevar a cada campo y cómo reorganizarse cuando algo falla.}
+\end{frame}

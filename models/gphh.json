@@ -1,0 +1,80 @@
+{
+  "expr": "add(free_carts, subtract(minimum(ifpos(base_pick, h_fill, silo_cycle), negative(gate_dist)), pdiv(ifpos(rival_eta, 0.5, room_ratio), add(base_pick, is_serve))))",
+  "val_J": 56393.89838445933,
+  "hall_of_fame": {
+    "add(free_carts, subtract(minimum(ifpos(base_pick, h_fill, silo_cycle), negative(gate_dist)), pdiv(ifpos(rival_eta, 0.5, room_ratio), add(base_pick, is_serve))))": 56393.89838445933,
+    "add(free_carts, subtract(minimum(ifpos(is_silo, h_fill, silo_cycle), negative(gate_dist)), pdiv(ifpos(rival_eta, 0.5, room_ratio), add(base_pick, is_serve))))": 56393.89838445933,
+    "add(free_carts, subtract(minimum(ifpos(subtract(multiply(slack, arrival_load), pdiv(cart_fill, ttf)), h_fill, silo_cycle), negative(gate_dist)), pdiv(ifpos(rival_eta, 0.5, room_ratio), add(base_pick, is_serve))))": 56393.89838445933,
+    "add(multiply(minimum(subtract(base_pick, 2.0), minimum(slack, free_carts)), cart_fill), multiply(is_serve, negative(is_silo)))": 59048.21221540368,
+    "add(0.5, subtract(minimum(ifpos(is_silo, h_fill, silo_cycle), negative(gate_dist)), pdiv(ifpos(rival_eta, 0.5, room_ratio), add(base_pick, is_serve))))": 56393.89838445933
+  },
+  "curve": [
+    {
+      "gen": 0,
+      "best": 69693.1754384568,
+      "mean": 754323.2338931328,
+      "best_size": 35,
+      "elapsed_s": 402.8356599807739
+    },
+    {
+      "gen": 1,
+      "best": 60821.80678588953,
+      "mean": 440713.8709011677,
+      "best_size": 40,
+      "elapsed_s": 613.2452571392059
+    },
+    {
+      "gen": 2,
+      "best": 57226.425331852945,
+      "mean": 263694.90752619266,
+      "best_size": 14,
+      "elapsed_s": 772.7321140766144
+    },
+    {
+      "gen": 3,
+      "best": 57813.868644296745,
+      "mean": 297011.6377231881,
+      "best_size": 14,
+      "elapsed_s": 945.1683702468872
+    },
+    {
+      "gen": 4,
+      "best": 55973.53228983378,
+      "mean": 206643.21096580758,
+      "best_size": 18,
+      "elapsed_s": 1095.5966360569
+    },
+    {
+      "gen": 5,
+      "best": 56083.06950209886,
+      "mean": 241198.95668547737,
+      "best_size": 24,
+      "elapsed_s": 1223.8060710430145
+    },
+    {
+      "gen": 6,
+      "best": 57243.4255856889,
+      "mean": 143836.1014244771,
+      "best_size": 18,
+      "elapsed_s": 1323.4541742801666
+    },
+    {
+      "gen": 7,
+      "best": 58171.048310138984,
+      "mean": 67980.87648622038,
+      "best_size": 14,
+      "elapsed_s": 1404.3707718849182
+    }
+  ],
+  "pop_size": 24,
+  "generations": 8,
+  "episodes": 6,
+  "seed": 0,
+  "train_seconds": 1414.3842570781708,
+  "families": [
+    "train_medium",
+    "train_tight",
+    "train_clustered",
+    "train_lshape"
+  ]
+}

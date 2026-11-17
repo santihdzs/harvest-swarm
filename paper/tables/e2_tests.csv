@@ -1,0 +1,50 @@
+familia,método,n,$\Delta J$,$\Delta W_{ocio}$,$p$ (Holm),$d_z$,
+mediano,más llena,20,+0.4\%,+5.3\%,1,0.11,
+mediano,llenado más próximo,20,+2.2\%,-2.7\%,1,0.33,
+mediano,subasta,20,-2.0\%,-5.7\%,1,-0.25,
+mediano,HH de selección,20,+0.0\%,+0.0\%,1,0.00,
+mediano,GPHH,20,+0.0\%,+0.0\%,1,0.00,
+mediano,aprendida (DAgger+MAPPO),20,+2.9\%,-18.2\%,1,0.32,
+mediano,oráculo (rollout),20,-13.8\%,-64.5\%,9.35e-05,-2.61,*
+ajustado,más llena,20,+5.1\%,+13.3\%,0.0142,1.07,*
+ajustado,llenado más próximo,20,+4.3\%,+10.6\%,0.107,0.74,
+ajustado,subasta,20,+2.7\%,+10.6\%,0.533,0.58,
+ajustado,HH de selección,20,+0.0\%,+0.0\%,1,0.00,
+ajustado,GPHH,20,+0.0\%,+0.0\%,1,0.00,
+ajustado,aprendida (DAgger+MAPPO),20,+3.4\%,+6.1\%,0.577,0.59,
+ajustado,oráculo (rollout),10,-11.3\%,-19.6\%,0.0762,-3.10,
+agrupado,más llena,20,+1.7\%,+10.5\%,1,0.50,
+agrupado,llenado más próximo,20,+7.1\%,+13.6\%,0.0118,1.07,*
+agrupado,subasta,20,+0.3\%,+6.9\%,1,0.06,
+agrupado,HH de selección,20,+0.0\%,+0.0\%,1,0.00,
+agrupado,GPHH,20,+0.0\%,+0.0\%,1,0.00,
+agrupado,aprendida (DAgger+MAPPO),20,+6.8\%,-11.0\%,0.000628,1.16,*
+agrupado,oráculo (rollout),10,-12.0\%,-45.8\%,0.0762,-2.80,
+en L,más llena,20,+5.4\%,+13.1\%,0.0232,1.11,*
+en L,llenado más próximo,20,+5.8\%,+11.2\%,0.184,0.72,
+en L,subasta,20,+2.1\%,+9.6\%,1,0.29,
+en L,HH de selección,20,+0.0\%,+0.0\%,1,0.00,
+en L,GPHH,20,+0.0\%,+0.0\%,1,0.00,
+en L,aprendida (DAgger+MAPPO),20,+3.4\%,+4.7\%,1,0.41,
+en L,oráculo (rollout),10,-6.8\%,-14.1\%,0.0762,-1.34,
+grande*,más llena,20,+2.5\%,+10.9\%,0.0407,0.84,*
+grande*,llenado más próximo,20,+5.7\%,+11.0\%,9.35e-05,1.95,*
+grande*,subasta,20,+1.3\%,+9.5\%,1,0.38,
+grande*,HH de selección,20,+0.0\%,+0.0\%,1,0.00,
+grande*,GPHH,20,+0.0\%,+0.0\%,1,0.00,
+grande*,aprendida (DAgger+MAPPO),20,-0.6\%,+1.3\%,1,-0.16,
+grande*,oráculo (rollout),10,-9.8\%,-15.2\%,0.0762,-3.29,
+zanja*,más llena,20,+1.3\%,+11.2\%,1,0.36,
+zanja*,llenado más próximo,20,-0.3\%,-0.5\%,1,-0.06,
+zanja*,subasta,20,-3.2\%,+0.1\%,0.0297,-0.94,*
+zanja*,HH de selección,20,+0.0\%,+0.0\%,1,0.00,
+zanja*,GPHH,20,+0.0\%,+0.0\%,1,0.00,
+zanja*,aprendida (DAgger+MAPPO),20,+3.3\%,+0.8\%,1,0.49,
+zanja*,oráculo (rollout),10,-10.6\%,-23.9\%,0.0762,-2.61,
+lejano*,más llena,20,+5.0\%,+12.3\%,0.0349,0.92,*
+lejano*,llenado más próximo,20,+6.9\%,+12.3\%,0.000877,1.31,*
+lejano*,subasta,20,+2.9\%,+9.9\%,0.695,0.55,
+lejano*,HH de selección,20,+0.0\%,+0.0\%,1,0.00,
+lejano*,GPHH,20,+0.0\%,+0.0\%,1,0.00,
+lejano*,aprendida (DAgger+MAPPO),20,+3.8\%,+6.0\%,0.204,0.65,
+lejano*,oráculo (rollout),5,-8.5\%,-14.2\%,1,-2.34,

@@ -6,10 +6,17 @@ __pycache__/
 *.egg-info/
 /scratch/
 
-# generated run artefacts; the reproduce command rebuilds them
-results/runs/
-results/cache/
+# bulky generated artefacts; reproduce and the unity scripts rebuild them.
+# results/runs is committed: it is the cache keyed by code and config hash, so
+# `reproduce` rebuilds every table from it; delete it to recompute from scratch.
+results/demo/
+results/unity_shots/
+results/unity_split/
+results/unity_live/
+results/unity_clip/
+results/training/dagger_mlp_data.pkl
 *.prof
+scripts/__pycache__/
 
 # latex build output
 *.aux
