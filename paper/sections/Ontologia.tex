@@ -1,33 +1,24 @@
 \section{Ontología y alineación con IEEE}\label{sec:ontologia}
 
-Usamos el vocabulario del curso como andamiaje del diseño: los nombres de las clases del código, el campo \texttt{class} de cada registro de telemetría y el manifiesto de cada corrida usan los mismos términos. El mapeo vive en un solo lugar (\url{harvest_swarm/ontology.py}), y cada manifiesto lo incluye para que los registros se describan a sí mismos.
-
-Los cuatro estándares son de pago, así que verificamos los conceptos contra material abierto: notas sobre IEEE~1872-2015 \citep{ovgu_cora_notes}, la presentación de su estructura \citep{schlenoff2019cora}, el material del grupo de trabajo de 1872.2 \citep{ieee1872_2_wg}, el artículo de IEEE~1873 \citep{amigoni2018map} y los trabajos de los autores de 7007 \citep{prestes2021first7007,houghtaling2024ethical}. La tabla~\ref{tab:ontologia} marca qué conceptos vimos definidos textualmente (\emph{verificado}) y cuáles solo están cubiertos por el alcance del estándar (\emph{parcial}).
+Usamos el vocabulario del curso como nombres de clases en el código, en el campo \texttt{class} de cada registro de telemetría y en el manifiesto de cada corrida, que incluye el mapeo completo (\url{harvest_swarm/ontology.py}). La tabla~\ref{tab:ontologia} relaciona cada clase con un concepto de IEEE~1872 (CORA)~\citep{ieee1872_2015}, 1872.2 (robótica autónoma)~\citep{ieee1872_2_2021}, 1873 (mapas)~\citep{ieee1873_2015} y 7007 (ética)~\citep{ieee7007_2021}. Los textos completos de los estándares son de pago; los conceptos de CORA y de 1873 los verificamos en material abierto y los de 1872.2 y 7007 solo a nivel de su alcance, como se indica en \url{docs/ontology.md}.
 
 \begin{table}[H]
 	\centering\small
-	\caption{Clases del sistema y su concepto IEEE con la justificación del mapeo.}\label{tab:ontologia}
-	\begin{tabularx}{\textwidth}{p{3.6cm}p{3.6cm}X}
+	\caption{Clases del sistema y su concepto IEEE.}\label{tab:ontologia}
+	\begin{tabularx}{\textwidth}{p{4.2cm}p{4cm}X}
 		\toprule
-		clase (código) & concepto IEEE & justificación \\
+		clase & concepto IEEE & justificación \\
 		\midrule
-		\texttt{Autonomous\-Agricultural\-Robot} & CORA \emph{Robot} (dispositivo agentivo; SUMO Agent + Device), verificado & cada máquina percibe (telemetría), decide (política o ruta) y actúa físicamente (se mueve, transfiere grano) \\
-		\texttt{Combine\-Harvester}, \texttt{Grain\-Cart\-Tractor} & CORA \emph{Robot}, especializado & difieren en función y capacidad, no en naturaleza: son subclases y no conceptos nuevos \\
-		flota (\texttt{Simulation.agents}) & CORA \emph{RobotGroup}, verificado & robots organizados para una meta común: cosechar y entregar el campo al menor $J$ \\
-		\texttt{Simulation} & CORA \emph{RoboticSystem}, verificado & robots más dispositivos de apoyo que no son robots: estación del silo, pipa de diésel, bus de radio \\
-		\texttt{Field} & CORA \emph{RoboticEnvironment}; IEEE~1873 mapa métrico de cuadrícula 2D con metadatos & ambiente físico equipado para el sistema (puerta, patio, camino). Su cuadrícula georreferenciada es un mapa métrico 1873 \\
-		\texttt{SemanticMapCell} & celda de mapa de cuadrícula 1873 con etiqueta semántica & cada celda tiene tipo, rendimiento, pasadas y pisoteo: una celda de ocupación enriquecida \\
-		descomposición boustrophedon & mapa topológico 1873 & las celdas de la descomposición son nodos y las transiciones entre carriles son aristas \\
-		\texttt{HarvestTask} (ruta) & 1872.2 comportamiento dirigido a una meta, parcial & la ruta es el comportamiento planeado de la cosechadora para cubrir su zona \\
-		\texttt{ServiceTask} y transferencia & 1872.2 comportamiento; interacción entre robots, parcial & la transferencia es una interacción física entre dos robots condicionada por R7 \\
-		políticas de despacho & 1872.2 toma de decisiones de un agente autónomo, parcial & todas mapean la misma observación al mismo conjunto de acciones, lo que hace comparable su autonomía \\
-		\texttt{SafetyConstraint} (R1--R10) & IEEE~7007 normas, parcial & R1--R9 son normas de seguridad física; R10 es una norma legal (LFT) que protege a los operadores \\
-		\texttt{AccountabilityRecord} & IEEE~7007 rendición de cuentas y transparencia, parcial & registra quién decidió, sobre qué, qué, por qué (alternativas, justificación) y qué norma aplicó \\
-		\texttt{TelemetryRecord} & CORA POS: pose (posición + orientación) & celda y orientación de cada robot en cada tick \\
-		\texttt{Operator} & SUMO Human; parte interesada en 7007 & personas cuyo tiempo de trabajo el sistema protege; cada cambio de turno se registra \\
-		supervisor & 7007 supervisión humana; capa deliberativa 1872.2 & directivas lentas, cada una validada contra normas y registrada \\
+		\texttt{Autonomous\-Agricultural\-Robot}, \texttt{Combine\-Harvester}, \texttt{Grain\-Cart\-Tractor} & CORA \emph{Robot} & cada máquina percibe, decide y actúa físicamente; los tipos difieren en función, no en naturaleza \\
+		flota & CORA \emph{RobotGroup} & robots con una meta común: cosechar el campo al menor $J$ \\
+		\texttt{Simulation} & CORA \emph{RoboticSystem} & robots más dispositivos de apoyo: silo, pipa de diésel, radio \\
+		\texttt{Field}, \texttt{SemanticMapCell} & CORA \emph{RoboticEnvironment}; mapa de cuadrícula 1873 & cuadrícula georreferenciada con una etiqueta semántica por celda \\
+		ruta de cobertura, tarea de servicio & comportamiento e interacción (1872.2) & la ruta es el comportamiento planeado; la transferencia es una interacción entre robots \\
+		\texttt{SafetyConstraint} & normas (7007) & R1--R9 son normas de seguridad física y R10 una norma legal \\
+		\texttt{AccountabilityRecord} & rendición de cuentas y transparencia (7007) & registra quién decidió qué, por qué y bajo qué norma \\
+		\texttt{TelemetryRecord} & pose (CORA) & posición y orientación de cada robot en cada tick \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
 
-\paragraph{Glosario.} Para no confundir términos, como pide la guía: un \textbf{agente} es una entidad que decide en el \emph{modelo} (tiene estado $x_k(t)$ y actúa por el conjunto de acciones). Un \textbf{robot} es el concepto de la \emph{ontología} (CORA Robot) que el agente instancia. Un \textbf{objeto de Unity} es el GameObject que dibuja a un agente, sin lógica propia, que solo interpola la telemetría. Un \textbf{componente de software} es un módulo del programa (world, sim, decision, learn, hh, supervisor, telemetry, bridge, unity). La tabla~\ref{tab:glosario} del apéndice amplía el glosario.
+En todo el proyecto un \emph{agente} es una entidad que decide en el modelo, un \emph{robot} es el concepto de la ontología que el agente instancia, un \emph{objeto de Unity} es el que lo dibuja sin lógica propia y un \emph{componente de software} es un módulo del programa.

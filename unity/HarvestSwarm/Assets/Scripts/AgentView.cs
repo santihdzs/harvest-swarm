@@ -134,12 +134,33 @@ namespace HarvestSwarm
             return ps;
         }
 
-        public void Push(AgentDto d, float now, float interval)
+        // road trip state for carts while they are off the grid
+        string lastPhase = "";
+        int phaseTick;
+        const float RoadSpeed = 25f / 3.6f;   // m/s, mirrors machines.cart.road_speed_kmh
+
+        float RoadFrac(AgentDto d, int tick)
+        {
+            if (d.phase != lastPhase) { lastPhase = d.phase; phaseTick = tick; }
+            var h = Field.Header;
+            float travelled = (tick - phaseTick) * h.dt_s * RoadSpeed / Mathf.Max(1f, h.road_m);
+            switch (d.phase)
+            {
+                case "out": return Mathf.Clamp01(travelled);
+                case "back": return 1f - Mathf.Clamp01(travelled);
+                case "queue": case "unload": return 1f;
+                default: return 0f;
+            }
+        }
+
+        public void Push(AgentDto d, float now, float interval, int tick = 0)
         {
             Data = d;
             LastFrameTime = now;
-            Vector3 target = d.OnGrid ? Field.CellCenter(d.cell) : Field.GateWorld;
-            visibleTarget = d.OnGrid ? 1f : 0f;
+            bool onRoad = !Harvester && !d.OnGrid && d.state != "DONE" && !string.IsNullOrEmpty(d.phase);
+            float frac = onRoad ? RoadFrac(d, tick) : 0f;
+            Vector3 target = d.OnGrid ? Field.CellCenter(d.cell) : onRoad ? Field.RoadPoint(frac) : Field.GateWorld;
+            visibleTarget = d.OnGrid || onRoad ? 1f : 0f;
             if (tTo == 0) { from = to = target; transform.position = target; }
             from = transform.position;
             to = target;
@@ -147,6 +168,11 @@ namespace HarvestSwarm
             tTo = now + Mathf.Max(0.02f, interval);
             int[] yaws = { 90, 180, 270, 0 };
             yawTarget = yaws[Mathf.Clamp(d.heading, 0, 3)];
+            if (onRoad)
+            {
+                var dir = d.phase == "back" || d.phase == "enter" ? -Field.RoadDir : Field.RoadDir;
+                yawTarget = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            }
         }
 
         public void SetNight(bool night)
@@ -164,7 +190,7 @@ namespace HarvestSwarm
             transform.rotation = Quaternion.Euler(0, yaw, 0);
             visible = Mathf.MoveTowards(visible, visibleTarget, Time.deltaTime * 2.5f);
             // machines are drawn 1.35x their footprint so they read at field scale
-            transform.localScale = Vector3.one * 1.35f * Mathf.SmoothStep(0, 1, visible);
+            transform.localScale = Vector3.one * 1.45f * Mathf.SmoothStep(0, 1, visible);
 
             float moved = (transform.position - lastPos).magnitude;
             lastPos = transform.position;
@@ -178,7 +204,15 @@ namespace HarvestSwarm
             bool cutting = Harvester && Data.state == "HARVESTING";
             Toggle(dust, cutting && Data.OnGrid);
             bool unloading = Harvester && !string.IsNullOrEmpty(Data.server) && Data.load > 1f && IsAdjacentServer();
-            Toggle(stream, unloading);
+            bool dumping = !Harvester && Data.phase == "unload" && Data.load > 1f;
+            if (dumping)
+            {
+                // cart auger into the silo pit
+                stream.transform.position = transform.position + Vector3.up * 0.9f;
+                var dir = Field.SiloTop - stream.transform.position;
+                stream.transform.rotation = Quaternion.LookRotation(dir.normalized);
+            }
+            Toggle(stream, unloading || dumping);
             if (auger != null)
             {
                 float target = unloading ? 0f : 70f;

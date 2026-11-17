@@ -1,57 +1,57 @@
 \section{Resultados}\label{sec:resultados}
 
-\newcommand{\maybeinput}[1]{\IfFileExists{tables/#1.tex}{\input{tables/#1}}{\textit{(tabla pendiente de reproduce)}}}
+\newcommand{\maybeinput}[1]{\IfFileExists{tables/#1.tex}{\input{tables/#1}}{}}
 \newcommand{\maybefig}[3]{\IfFileExists{figures/#1.pdf}{\begin{figure}[H]\centering\includegraphics[width=#2\textwidth]{#1.pdf}\caption{#3}\label{fig:#1}\end{figure}}{}}
 
-\subsection{Línea base en semillas fijas (punto de control de la semana 3)}
-\maybeinput{e1_baseline}
-\input{sections/res_e1}
+En las 3\,613 corridas de todos los experimentos no hubo una sola colisión, incluidas las de la política aleatoria y las de las políticas aprendidas. Solo una corrida no terminó: con un modelo de DAgger, al final de la cosecha un carro en ruta ocupó la puerta mientras una cosechadora terminada esperaba junto a ella, y el carro lleno no pudo salir.
 
-\subsection{Coordinación en escenarios de conflicto}
+\subsection{Línea base y conflictos}
+En el mapa inicial de 15$\times$15 de la propuesta, con una cosechadora y un carro, las cuatro reglas casi coinciden porque no hay nada que asignar; en la familia mediana la regla más cercana es la mejor (tabla~\ref{tab:e1}). En los escenarios de conflicto (tabla~\ref{tab:conflicts}) no hubo colisiones, pero sin reservas espacio-temporales dos carros que se cruzan por el único paso de una zanja quedan bloqueados indefinidamente: el escudo rechazó 1\,394 intercambios y ninguno avanzó. Con reservas, el carro cargado cruza primero, el otro espera dos ticks y el escenario termina en 65 ticks sin intervenir el escudo (figura~\ref{fig:conflict_spacetime}).
+
+\maybeinput{e1_baseline}
 \maybeinput{conflicts}
-\maybefig{conflict_spacetime}{0.55}{Cruce estrecho: fila de cada máquina en el tiempo con reservas espacio-temporales. C1 (cargado, al silo) cruza la zanja primero; C0 espera dos ticks y pasa. Sin reservas, los mismos carros proponen intercambiar celdas 1\,394 veces y el escudo las rechaza todas: seguro pero sin avance.}
-\input{sections/res_conflicts}
+\maybefig{conflict_spacetime}{0.5}{Fila de cada máquina en el tiempo en el cruce estrecho con reservas.}
 
 \subsection{Comparación principal}
+La regla más cercana es la mejor de las reglas en cinco de siete familias (tabla~\ref{tab:main}, figura~\ref{fig:ci_main}). Las reglas que persiguen urgencia pierden cuando los carros escasean: el llenado más próximo cuesta 5.7\,\% más en la familia grande y 6.9\,\% más en la lejana. La subasta de la propuesta solo gana en la zanja ($-3.2$\,\%, $p=0.028$), donde el campo dividido hace que importe quién llega primero.
+
+El planificador de \emph{rollout} es el mejor en todas las familias: reduce $J$ entre 6.8 y 13.8\,\% y el ocio de las cosechadoras entre 14 y 65\,\%, en promedio 10.9 y 33.8\,\% sobre 72 pares. En la familia mediana, con 20 semillas, la mejora es significativa ($p<10^{-4}$); en las familias con 10 semillas el efecto es igual de grande, pero con 10 pares la prueba corregida no baja de 0.05.
+
+La política aprendida (DAgger + MAPPO) queda entre 0.6\,\% mejor y 6.8\,\% peor que la regla según la familia. La hiperheurística de selección eligió siempre la regla más cercana y la de generación evolucionó una fórmula equivalente a ella, así que ambas reproducen exactamente sus resultados.
+
 \maybeinput{e2_main}
-\maybefig{ci_main}{0.95}{$J$ y ocio de cosechadoras relativos a la línea base de la propuesta (más cercana), media e IC 95\,\% sobre 20 semillas por familia. Menor es mejor.}
+\maybefig{ci_main}{0.95}{$J$ y ocio relativos a la regla más cercana (IC 95\,\%). Menor es mejor.}
 \maybeinput{e2_tests}
-\input{sections/res_main}
+\maybefig{j_decomposition}{0.95}{Descomposición de $J$ por término en la familia ajustada y en la familia grande no vista.}
 
-\maybefig{j_decomposition}{0.95}{Descomposición de $J$ por término (medias) en la familia ajustada y en la familia grande no vista.}
-\label{fig:jdecomp}
+\subsection{Aprendizaje y generalización}
+Ningún modelo supera a la regla (tabla~\ref{tab:bakeoff}). El mejor, DAgger + MAPPO, cuesta 4.3\,\% más en las familias de entrenamiento y 2.3\,\% más en las no vistas; MAPPO desde cero, 8.3 y 4.9\,\%. DAgger con perceptrón multicapa empata en entrenamiento ($-0.6$\,\%) pero generaliza peor ($+15.7$\,\%), lo que confirma el valor de la atención para flotas de otro tamaño. DAgger con atención tiene un intervalo amplio por la corrida que no terminó. La imitación pura validó en 132.9 mil MXN y la mejora residual en 89.2 mil, frente a 56.3 mil de la regla. Las curvas de entrenamiento (figura~\ref{fig:convergence}) muestran que DAgger es inestable entre iteraciones, por eso conservamos la mejor, y que MAPPO converge en unas 30 iteraciones. En las familias no vistas los modelos mantienen su distancia a la regla, es decir, generalizan la paridad (figura~\ref{fig:generalisation}).
 
-\subsection{Generalización a familias no vistas}
-\maybefig{generalisation}{0.9}{Cambio de $J$ contra la línea base por familia (IC 95\,\%). A la derecha de la línea punteada, familias nunca vistas en entrenamiento ni en la evolución de la GPHH.}
-\input{sections/res_general}
-
-\subsection{Ensayo de modelos de aprendizaje}
 \maybeinput{bakeoff}
-\maybefig{convergence}{0.95}{Convergencia: $J$ de validación por iteración de DAgger y de MAPPO, y mejor $J$ por generación de la GPHH.}
-\input{sections/res_learning}
+\maybefig{convergence}{0.95}{$J$ de validación por iteración (DAgger, MAPPO, DAgger + MAPPO) y mejor $J$ por generación (GPHH).}
+\maybefig{generalisation}{0.9}{Cambio de $J$ contra la regla por familia; a la derecha de la línea punteada, familias no vistas.}
 
 \subsection{Ablación de la recompensa}
-\maybeinput{ablation}
-\maybefig{ablation}{0.6}{Cambio de $J$ al retirar cada término de la recompensa de MAPPO (IC 95\,\%).}
-\input{sections/res_ablation}
+Cada fila de la tabla~\ref{tab:ablation} reentrena MAPPO con el mismo presupuesto sin uno de los ocho términos. El término de colisión vale cero en todas las corridas, así que su fila funciona como control: da exactamente 0.0\,\%, lo que confirma que el entrenamiento es determinista. Quitar el ocio es lo único que empeora la política de forma significativa ($+3.2$\,\%); quitar los términos de alta varianza, sobre todo el de cultivo ($-9.1$\,\%) y la distancia ($-7.3$\,\%), la mejora con este presupuesto corto. Una recompensa igual a $J$ es correcta en el óptimo, pero no es la que mejor guía un entrenamiento breve.
 
-\subsection{Dimensionamiento de flota y distancia al silo}
+\maybeinput{ablation}
+\maybefig{ablation}{0.6}{Cambio de $J$ al retirar cada término de la recompensa (IC 95\,\%).}
+
+\subsection{Tamaño de flota}
+El número de carros mueve más dinero que la regla de despacho (tabla~\ref{tab:fleet}, figura~\ref{fig:fleet}). En la familia ajustada, pasar de 2 a 4 carros baja $J$ de 86.3 a 71.0 mil MXN ($-18$\,\%) y el ocio de 3.3 a 1.0~h; un quinto carro ya excede el presupuesto de 4.5 millones de dólares. Con el silo a 4~km el costo baja de 130.5 a 89.2 mil al pasar de 2 a 5 carros. Un modelo sustituto (\emph{gradient boosting}) entrenado sin la familia evaluada recomienda la flota con 0 a 0.7\,\% de sobrecosto en las tres familias no vistas (tabla~\ref{tab:surrogate}), pero en la familia mediana, la única con dos cosechadoras, extrapola mal y recomienda 5 carros en vez de 2.
+
 \maybeinput{fleet}
-\maybefig{fleet}{0.95}{Costo total y ocio de cosechadoras contra el número de carros en la familia ajustada.}
-\maybefig{silo_distance}{0.5}{Ocio de cosechadoras contra la distancia al silo.}
+\maybefig{fleet}{0.95}{Costo y ocio contra el número de carros en la familia ajustada. La línea de la regla más cercana queda bajo la de la GPHH porque son idénticas.}
+\maybefig{silo_distance}{0.5}{Ocio de las cosechadoras contra la distancia al silo.}
 \maybeinput{surrogate}
-\input{sections/res_fleet}
 
 \subsection{Supervisor estratégico}
-\maybeinput{supervisor}
 \input{sections/res_supervisor}
+\maybeinput{supervisor}
 
-\subsection{Robustez ante pérdida de mensajes}
+\subsection{Robustez, suelo y costo computacional}
+Con 20\,\% de los comandos perdidos, $J$ pasa de 29.0 a 29.4 mil MXN y no hay colisiones: el estado de retención segura degrada el desempeño, no la seguridad (tabla~\ref{tab:robustness}). Las pasadas dobles se concentran en los pasillos entre la puerta y el frente de corte (figura~\ref{fig:compaction_heatmaps}), donde un esquema de tráfico controlado limitaría la compactación. Las reglas y las hiperheurísticas deciden en unos 5~ms, la política aprendida en 13~ms y el \emph{rollout} en 1.1~s (tabla~\ref{tab:cost}).
+
 \maybeinput{robustness}
-\input{sections/res_robust}
-
-\subsection{Suelo y costo computacional}
-\maybefig{compaction_heatmaps}{0.95}{Pasadas por celda en la misma corrida de la familia ajustada con dos políticas. Los pasillos oscuros son el tránsito de los carros desde la puerta.}
-\label{fig:heatmaps}
+\maybefig{compaction_heatmaps}{0.95}{Pasadas por celda en la misma corrida de la familia ajustada con dos políticas.}
 \maybeinput{cost}
-\input{sections/res_cost}

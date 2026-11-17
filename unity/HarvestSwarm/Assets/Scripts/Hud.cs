@@ -345,9 +345,11 @@ namespace HarvestSwarm
             return picked != null && picked != root;
         }
 
-        void ToggleGrid()
+        void ToggleGrid() => SetGrid(!GridOn);
+
+        public void SetGrid(bool on)
         {
-            GridOn = !GridOn;
+            GridOn = on;
             foreach (var l in World.Instance.Lanes) l?.Field.SetGrid(GridOn);
         }
 
@@ -430,6 +432,8 @@ namespace HarvestSwarm
                                 $"idle {d.idle_h:0.00} h";
             }
             var s = lane.Summary;
+            // a replay carries its summary from the start; only show it once the run has played out
+            if (w.Mode == "REPLAY" && w.ReplayFraction(0) < 0.995f) s = null;
             summaryLbl.parent.style.display = s != null ? DisplayStyle.Flex : DisplayStyle.None;
             if (s != null)
             {

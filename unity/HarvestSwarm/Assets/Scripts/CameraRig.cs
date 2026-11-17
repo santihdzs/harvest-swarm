@@ -98,8 +98,8 @@ namespace HarvestSwarm
                         var a = Followed != null && k == 0 ? Followed : (Followed != null ? w.Find(f, Followed.Id) : null);
                         var t = a != null ? a.transform : f.transform;
                         // high and steep so props never come between the camera and the machine
-                        targetRot = Quaternion.Euler(48, t.eulerAngles.y, 0);
-                        targetPos = t.position + Vector3.up * 0.4f - targetRot * Vector3.forward * 9f;
+                        targetRot = Quaternion.Euler(42, t.eulerAngles.y + 20f, 0);
+                        targetPos = t.position + Vector3.up * 0.4f - targetRot * Vector3.forward * 13f;
                         break;
                     default:
                         targetRot = Quaternion.Euler(pitch, yaw, 0);

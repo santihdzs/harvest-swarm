@@ -1,24 +1,5 @@
 \section{Ética y sostenibilidad}\label{sec:etica}
 
-La guía pide tratar la ética y la sostenibilidad como requisitos medidos y registrados, no solo descritos. La tabla~\ref{tab:etica} resume qué se hace cumplir en el código, dónde se registra y con qué concepto de IEEE~7007 \citep{ieee7007_2021,houghtaling2024ethical} se relaciona.
+La guía pide que la ética y la sostenibilidad se midan y registren en el código, no solo que se describan. La seguridad física la garantiza el escudo para cualquier política, y cada movimiento rechazado deja un registro con la restricción que lo motivó. La protección laboral se hace cumplir con jornadas de la Ley Federal del Trabajo y cambios de turno obligatorios al llegar al límite legal más tres horas extra, también registrados. La supervisión humana está en los controles de Unity (pausa, velocidad, política, escenario) y en el supervisor, cuyas directivas se validan y se registran con su fuente; un modelo de lenguaje nunca actúa sobre posiciones. Un comando perdido lleva a un estado de retención segura en lugar de una acción impredecible. Estas medidas corresponden a los conceptos de normas, rendición de cuentas y transparencia de IEEE~7007~\citep{ieee7007_2021}.
 
-\begin{table}[H]
-\centering\small
-\caption{Restricciones éticas y de sostenibilidad: cumplimiento en código y registro.}\label{tab:etica}
-\begin{tabularx}{\textwidth}{p{3cm}XXp{2.6cm}}
-\toprule
-aspecto & cómo se hace cumplir & dónde queda registrado & concepto 7007 \\
-\midrule
-seguridad física & escudo (R1--R6, R9) para toda política, más auditoría independiente & \texttt{safety\_block} con la restricción violada; $N_{\text{coll}}$ en cada corrida (0 en todas) & normas de seguridad \\
-protección laboral & jornadas de la LFT; horas extra $\le$ 3~h; cambio de turno obligatorio (R10) & \texttt{crew\_change} y cada turno con horas diurnas y nocturnas & normas legales, partes interesadas \\
-supervisión humana & controles de Unity (pausa, velocidad, política, escenario); directivas del supervisor validadas y acotadas; el LLM no actúa sobre posiciones & \texttt{directive} con fuente (reglas, LLM, respaldo), validez y CRC de la respuesta & supervisión, transparencia \\
-rendición de cuentas & cada decisión de despacho, intervención, respaldo y servicio deja un registro sellado con CRC & \texttt{accountability.jsonl} & rendición de cuentas \\
-fallas de comunicación & comando perdido $\Rightarrow$ \texttt{SAFE\_HOLD}; Unity mantiene la última pose & \texttt{fallback} & manejo de violaciones \\
-combustible (sostenibilidad) & término $\lambda_E E$ en $J$, por estado de cada máquina & litros por corrida y por máquina & -- \\
-suelo & término $\lambda_S N_{\text{dobles}}$; costo de cultivo para que los carros eviten el trigo en pie & pasadas por celda (mapa de calor), área compactada & -- \\
-cultivo & pisoteo y cultivo no cosechado cuestan su precio & kg pisoteados, no cosechados y no entregados & -- \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\paragraph{Riesgos que no cubrimos.} El modelo no representa fatiga del operador más allá de la jornada legal, pendientes ni seguridad de terceros en el camino. La compactación se aproxima por número de pasadas y no con un modelo de esfuerzo en el suelo. Un supervisor LLM puede proponer directivas sin sentido; el validador las bloquea, pero no puede garantizar que una directiva válida sea buena, y por eso medimos su efecto contra la línea base de reglas.
+La sostenibilidad entra en el costo: el diésel se mide por estado de cada máquina, la compactación por pasadas sobre cada celda y el cultivo por kilogramos pisoteados o perdidos, y los tres se reportan en cada corrida. El modelo no representa la fatiga del operador más allá de la jornada legal, las pendientes ni la seguridad de terceros en el camino, y la compactación se aproxima por número de pasadas y no con un modelo de suelo.

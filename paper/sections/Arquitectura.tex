@@ -1,46 +1,53 @@
 \section{Arquitectura y contrato de interfaz}\label{sec:arquitectura}
 
-Elegimos la arquitectura más simple que responde la pregunta: Python es el cerebro (simulación y decisiones) y Unity solo dibuja y envía controles. No hay React, Node ni servicios extra, porque la guía advierte que esa pila fue la de mayor riesgo de integración. La figura~\ref{fig:arquitectura} muestra los módulos y sus dependencias.
+Python simula y decide; Unity solo dibuja y envía controles. La figura~\ref{fig:arquitectura} muestra los módulos. Cada uno tiene una responsabilidad: \texttt{world} construye el campo, \texttt{sim} aplica la transición y el escudo, \texttt{decision} contiene la cobertura, los caminos y las políticas de despacho, \texttt{learn} y \texttt{hh} entrenan las políticas aprendidas y las hiperheurísticas, \texttt{supervisor} toma las decisiones estratégicas, \texttt{telemetry} registra todo y \texttt{bridge} conecta con Unity.
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}[
-	box/.style={draw=loomink, rounded corners=3pt, fill=#1, minimum width=2.6cm, minimum height=0.9cm, align=center, font=\footnotesize},
-	box/.default={white}, arr/.style={-{Stealth[length=2mm]}, draw=loomink, thick}]
-	\node[box={loomaccent!25}] (world) at (0,0) {\textbf{world}\\campo, mapas, familias};
-	\node[box={loomaccent!25}] (sim) at (3.6,0) {\textbf{sim}\\transición, escudo,\\agentes, LFT};
-	\node[box={loomaccent!25}] (decision) at (7.2,0) {\textbf{decision}\\cobertura, A$^*$ esp.-temp.,\\despacho, subasta, rollout};
-	\node[box={loomaccent!12}] (learn) at (7.2,-2) {\textbf{learn}\\DAgger, MAPPO};
-	\node[box={loomaccent!12}] (hh) at (10.6,-2) {\textbf{hh}\\GPHH, selección};
-	\node[box={loomaccent!12}] (sup) at (10.6,0) {\textbf{supervisor}\\directivas tipadas};
-	\node[box={orange!25}] (nemo) at (10.6,2.1) {sandbox OpenShell\\OpenClaw (NemoClaw)};
-	\node[box={blue!12}] (tele) at (3.6,-2) {\textbf{telemetry}\\esquema, CRC, $J$,\\AccountabilityRecord};
-	\node[box={blue!12}] (bridge) at (0,-2) {\textbf{bridge}\\WebSocket};
-	\node[box={green!20}] (unity) at (0,-4) {\textbf{Unity}\\render y control};
-	\node[box={blue!6}] (logs) at (3.6,-4) {registros JSONL,\\repeticiones};
-	\draw[arr] (world) -- (sim);
-	\draw[arr] (decision) -- node[above, font=\scriptsize]{acciones} (sim);
-	\draw[arr] (learn) -- (decision);
-	\draw[arr] (hh) -- (decision);
-	\draw[arr] (sup) -- (decision);
-	\draw[arr, dashed] (sup) -- node[right, font=\scriptsize]{un turno por CLI} (nemo);
+	font=\footnotesize,
+	box/.style={draw=loomink, rounded corners=4pt, fill=#1, minimum width=3.4cm, minimum height=1.1cm, align=center, inner sep=4pt},
+	box/.default=white,
+	arr/.style={-{Stealth[length=2.2mm]}, draw=loomink, line width=0.6pt},
+	lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt}]
+	% fila 1: entradas
+	\node[box=blue!8] (cfg) at (0,0) {\textbf{configs}\\ YAML versionado};
+	\node[box=loomaccent!20] (world) at (5,0) {\textbf{world}\\ campo, mapas, familias};
+	\node[box=orange!20] (nemo) at (10.4,0) {\textbf{sandbox OpenShell}\\ agente OpenClaw};
+	% fila 2: decisiones
+	\node[box=loomaccent!20] (cov) at (0,-2.6) {\textbf{cobertura y caminos}\\ boustrophedon, WHCA$^*$};
+	\node[box=loomaccent!20] (disp) at (5,-2.6) {\textbf{despacho}\\ reglas, subasta, rollout,\\ aprendida, HH};
+	\node[box=loomaccent!20] (sup) at (10.4,-2.6) {\textbf{supervisor}\\ directivas tipadas};
+	% fila 3: núcleo
+	\node[box=loomaccent!40, minimum width=8.4cm] (sim) at (2.5,-5.2) {\textbf{sim}: transición, escudo de reglas, auditoría};
+	\node[box=loomaccent!10] (learn) at (10.4,-5.2) {\textbf{learn / hh}\\ DAgger, MAPPO, GPHH};
+	% fila 4: telemetría
+	\node[box=blue!12, minimum width=8.4cm] (tele) at (2.5,-7.6) {\textbf{telemetry}: esquema v1.2.0, CRC, $J$, \texttt{AccountabilityRecord}};
+	% fila 5: salidas
+	\node[box=blue!12] (bridge) at (0,-10) {\textbf{bridge}\\ WebSocket};
+	\node[box=blue!6] (logs) at (5,-10) {registros JSONL\\ y repeticiones};
+	\node[box=green!18] (unity) at (2.5,-12.4) {\textbf{Unity}\\ visualización y control};
+	% flechas
+	\draw[arr] (cfg) -- (world);
+	\draw[arr] ([xshift=4mm]world.south) -- ([xshift=4mm]disp.north);
+	\draw[arr] ([xshift=-9mm]world.south) |- (0,-1.35) -- (cov.north);
+	\draw[arr] (cov.south) -- ++(0,-1.45) node[lbl, pos=0.5] {rutas};
+	\draw[arr] (disp.south) -- ++(0,-1.45) node[lbl, pos=0.5] {acciones};
+	\draw[arr] (sup) -- node[lbl, above] {directivas} (disp);
+	\draw[arr, <->, dashed] (sup) -- node[lbl, right] {un turno por CLI} (nemo);
 	\draw[arr] (sim) -- (tele);
-	\draw[arr] (tele) -- (bridge);
-	\draw[arr] (tele) -- (logs);
-	\draw[arr, <->] (bridge) -- node[left, font=\scriptsize]{v1.2.0} (unity);
-	\draw[arr, dashed] (logs) -- node[above, font=\scriptsize]{repetición} (unity);
+	\draw[arr] (sim.east) -- node[lbl, above] {episodios} (learn.west);
+	\draw[arr] (learn.north) -- node[lbl, right] {modelos} ++(0,1.0) -| ([xshift=6mm]disp.south);
+	\draw[arr] (tele.south) ++(-2.5,0) -- (bridge.north);
+	\draw[arr] (tele.south) ++(2.5,0) -- (logs.north);
+	\draw[arr, <->] (bridge.south) |- node[lbl, pos=0.25, left] {en vivo} (unity.west);
+	\draw[arr, dashed] (logs.south) |- node[lbl, pos=0.25, right] {repetición} (unity.east);
 \end{tikzpicture}
-\caption{Arquitectura. Morado: núcleo y decisiones. Azul: telemetría y puente. Naranja: sandbox externo. Verde: visualización. Solo el escudo dentro de \texttt{sim} escribe posiciones. Todas las capas de decisión proponen acciones del mismo conjunto.}\label{fig:arquitectura}
+\caption{Arquitectura. Solo el escudo, dentro de \texttt{sim}, escribe posiciones; todas las capas de decisión proponen acciones del mismo conjunto. El agente de NemoClaw nunca toca la simulación: recibe un resumen y devuelve una directiva que se valida antes de aplicarse.}\label{fig:arquitectura}
 \end{figure}
 
-\paragraph{Módulos.} \texttt{world} (campo, \texttt{SemanticMapCell}, cargadores YAML y GeoJSON, generador de escenarios), \texttt{sim} (transición, reglas y escudo, agentes, modelo laboral), \texttt{decision} (cobertura, A$^*$ y A$^*$ espacio-temporal, despacho, subasta, experto \emph{rollout}), \texttt{learn} (entorno semi-MDP, actor y crítico, entrenadores), \texttt{hh}, \texttt{supervisor}, \texttt{telemetry} (esquema, $J$, cuadros para Unity) y \texttt{bridge}. Unity es un proyecto aparte que solo conoce el contrato.
+Usamos un núcleo propio en lugar de Mesa porque el aprendizaje requiere miles de episodios y nuestra transición es una resolución en dos fases con escudo, no una activación de agentes en orden aleatorio. Una corrida de la familia ajustada (3 cosechadoras, 2 carros, unos 2\,700 ticks) toma alrededor de 0.4~s.
 
-\paragraph{Por qué un núcleo propio y no Mesa.} La propuesta mencionaba Mesa \citep{kazil2020mesa,terhoeven2025mesa3}. Su planificador y sus objetos agregan costo sin aportar lo que necesitamos: nuestra transición es una resolución en dos fases con escudo, no una activación en orden aleatorio, y el aprendizaje requiere miles de episodios. Una corrida de la familia ajustada (3 cosechadoras, 2 carros, 2\,700 ticks) toma unos 0.4~s.
+Python y Unity se comunican por WebSocket con un contrato versionado. Cada mensaje es un sobre \texttt{\{v, type, seq, crc, body\}} donde \texttt{crc} es el CRC-32 del texto exacto de \texttt{body}, de modo que ambos lados verifican la integridad sin reproducir la serialización del otro. El servidor envía el encabezado del campo, un cuadro por paso (agentes, celdas que cambiaron y $J$ en vivo) y un resumen final; Unity envía los parámetros del escenario y la velocidad. Un CRC inválido o un hueco en \texttt{seq} cuentan como mensaje perdido. Si Unity deja de recibir cuadros por 2~s, conserva la última pose de cada máquina y lo indica; si el puente no responde al iniciar, reproduce corridas grabadas. Dentro de la simulación, un comando de despacho perdido lleva al carro a un estado de retención segura (\texttt{SAFE\_HOLD}) y luego pide otra decisión.
 
-\paragraph{Contrato de interfaz.} Cada mensaje, en ambos sentidos, es un sobre \texttt{\{v, type, seq, crc, body\}}, donde \texttt{crc} es el CRC-32 de los bytes UTF-8 exactos de \texttt{body}. Llevar el cuerpo como cadena permite verificarlo byte a byte sin reimplementar la serialización JSON de Python en C\#. Los mensajes del servidor son \texttt{hello}, \texttt{field} (encabezado del campo), \texttt{frame} (agentes, celdas que cambiaron y métricas en vivo) y \texttt{summary}. Los de Unity son \texttt{start} (parámetros del escenario, todos validados y acotados) y \texttt{control} (velocidad, pausa).
-
-\paragraph{Mensajes perdidos.} Un CRC o versión incorrectos, o un hueco en \texttt{seq}, cuentan como mensaje perdido. En Unity, si no llegan cuadros en 2~s, cada máquina conserva su última pose (sin extrapolar) y se muestra un aviso. Si el puente no responde al inicio, Unity reproduce las corridas grabadas. Dentro de la simulación, un comando de despacho perdido o corrupto (inyectado con \texttt{comm.drop\_prob}) lleva al carro a \texttt{SAFE\_HOLD} durante \texttt{hold\_ticks} y luego pide otra decisión. Cada caso se registra.
-
-\paragraph{Registros.} Cada corrida escribe un manifiesto (versión del esquema, hash de configuración, semilla, mapeo ontológico), \texttt{telemetry.jsonl} (un \texttt{TelemetryRecord} por agente y tick: versión, secuencia, tiempo, agente, clase, pose, estado, intención, carga, combustible y \emph{checksum}), \texttt{accountability.jsonl} y la repetición para Unity.
-
-\paragraph{Reproducibilidad.} Todos los parámetros viven en YAML versionado, con herencia (\texttt{extends}). Las semillas están separadas por rol (entrenamiento 0--9\,999, validación 20\,000--20\,004, prueba 10\,000--10\,019). Los resultados se guardan en caché por hash de configuración, política y semilla. Un solo comando (\texttt{uv run harvest-swarm reproduce}) corre pruebas, experimentos, tablas y figuras en una máquina limpia, con dependencias fijadas en \texttt{uv.lock}.
+Cada corrida escribe un manifiesto con la versión del esquema, el hash de la configuración, la semilla y el mapeo ontológico, además de la telemetría por agente y tick, los registros de rendición de cuentas y la repetición para Unity. Todos los parámetros están en YAML, las semillas están separadas por rol (entrenamiento, validación y prueba) y los resultados se guardan en caché por hash del código, la configuración, la política y la semilla. Un solo comando, \texttt{uv run harvest-swarm reproduce}, regenera todas las tablas y figuras.

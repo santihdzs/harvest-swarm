@@ -198,9 +198,10 @@ namespace HarvestSwarm
             lane.LastFrameAt = now;
             lane.Last = f;
             if (f.HasMetrics) lane.Metrics = f.metrics;
+            lane.Field.SetDelivered(lane.Metrics.delivered_t);
             if (f.agents == null) return;
             foreach (var a in f.agents)
-                if (lane.Agents.TryGetValue(a.id, out var view)) view.Push(a, now, interval);
+                if (lane.Agents.TryGetValue(a.id, out var view)) view.Push(a, now, interval, f.tick);
         }
 
         void StepReplays()
@@ -246,6 +247,17 @@ namespace HarvestSwarm
                 latest.cells = cells.ToArray();
                 ApplyFrame(lane, latest, 0.02f);
             }
+        }
+
+        // first replay fraction after `from` at which agent `id` enters `phase`
+        public float FindPhase(string id, string phase, float from)
+        {
+            var fr = Lanes.Count > 0 ? Lanes[0]?.Replay?.frames : null;
+            if (fr == null) return from;
+            for (int i = (int)(from * fr.Length); i < fr.Length; i++)
+                foreach (var a in fr[i].agents)
+                    if (a.id == id && a.phase == phase) return i / (float)fr.Length;
+            return from;
         }
 
         public float ReplayFraction(int lane = 0)

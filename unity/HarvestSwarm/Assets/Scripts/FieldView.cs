@@ -32,6 +32,18 @@ namespace HarvestSwarm
         }
 
         public Vector3 GateWorld => CellCenter(Header.gate);
+        public Vector3 RoadDir { get; private set; } = Vector3.left;
+        public Vector3 SiloPad => GateWorld + RoadDir * 7.2f;
+        public Vector3 SiloTop => GateWorld + RoadDir * 8.5f + Vector3.up * 2.4f;
+        TextMesh siloLabel;
+
+        // road drawn from the gate to the silo yard; frac 0 = gate, 1 = unloading pad
+        public Vector3 RoadPoint(float frac) => Vector3.Lerp(GateWorld, SiloPad, Mathf.Clamp01(frac));
+
+        public void SetDelivered(float tonnes)
+        {
+            if (siloLabel != null) siloLabel.text = $"silo  {tonnes:0.0} t";
+        }
 
         public void Build(FieldHeader h)
         {
@@ -89,6 +101,7 @@ namespace HarvestSwarm
                 else if (Kinds[i] == 2) Obstacle(i, rng);
             }
             Silo(h);
+            Scenery(h, rng);
             growStart = Time.time;
             dirty = true;
         }
@@ -185,9 +198,11 @@ namespace HarvestSwarm
         {
             int gr = h.gate / h.cols, gc = h.gate % h.cols;
             Vector3 dir = gc == 0 ? Vector3.left : gc == h.cols - 1 ? Vector3.right : gr == 0 ? Vector3.forward : Vector3.back;
+            RoadDir = dir;
             var gate = CellCenter(h.gate) - Origin;
-            for (int k = 1; k <= 6; k++)
-                MeshKit.Rounded(transform, gate + dir * k + Vector3.down * 0.02f, new Vector3(1f, 0.05f, 1f), Palette.Cell[3], 0.02f);
+            var road = MeshKit.Rounded(transform, gate + dir * 3.8f + Vector3.down * 0.03f, Vector3.one, Palette.Cell[3], 0.08f).transform;
+            road.localScale = new Vector3(Mathf.Abs(dir.x) * 7.6f + Mathf.Abs(dir.z) * 1.1f, 0.06f, Mathf.Abs(dir.z) * 7.6f + Mathf.Abs(dir.x) * 1.1f);
+            var pad = MeshKit.Rounded(transform, gate + dir * 7.4f + Vector3.down * 0.02f, new Vector3(2.4f, 0.07f, 2.4f), Palette.Hex("d8cbb8"), 0.1f);
             var site = new GameObject("silo").transform;
             site.SetParent(transform, false);
             site.localPosition = gate + dir * 8.5f;
@@ -198,6 +213,59 @@ namespace HarvestSwarm
                 float hh = 2.2f + (k == 1 ? 0.6f : 0);
                 MeshKit.Part(site, PrimitiveType.Cylinder, pos + Vector3.up * hh / 2, new Vector3(1.2f, hh / 2, 1.2f), k == 1 ? Palette.Grey : Palette.Paper);
                 MeshKit.Part(site, PrimitiveType.Sphere, pos + Vector3.up * hh, new Vector3(1.22f, 0.7f, 1.22f), Palette.Accent);
+            }
+            // elevator leg and a small barn so the yard reads as a working silo
+            MeshKit.Part(site, PrimitiveType.Cylinder, -dir * 0.9f + Vector3.up * 1.8f, new Vector3(0.18f, 1.8f, 0.18f), Palette.Grey);
+            var barn = MeshKit.Rounded(site, side * 3.4f + Vector3.up * 0.55f, new Vector3(1.6f, 1.1f, 2.0f), Palette.Coral, 0.15f).transform;
+            MeshKit.Rounded(barn, new Vector3(0, 0.62f, 0), new Vector3(1.08f, 0.35f, 1.05f), Palette.Paper, 0.3f);
+            var label = new GameObject("silo label");
+            label.transform.SetParent(site, false);
+            label.transform.localPosition = Vector3.up * 3.8f;
+            siloLabel = label.AddComponent<TextMesh>();
+            var font = Resources.Load<Font>("Fonts/Nunito");
+            siloLabel.font = font;
+            label.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+            siloLabel.fontSize = 64;
+            siloLabel.characterSize = 0.06f;
+            siloLabel.anchor = TextAnchor.MiddleCenter;
+            siloLabel.color = Palette.Ink;
+            siloLabel.text = "silo  0.0 t";
+        }
+
+        void Scenery(FieldHeader h, System.Random rng)
+        {
+            // a loose ring of trees and hay bales outside the field, never on the road
+            var root = new GameObject("scenery").transform;
+            root.SetParent(transform, false);
+            int n = (h.rows + h.cols) / 2;
+            for (int k = 0; k < n; k++)
+            {
+                float t = (float)rng.NextDouble();
+                int side = rng.Next(4);
+                float off = 2.5f + (float)rng.NextDouble() * 4.5f;
+                Vector3 p = side switch
+                {
+                    0 => new Vector3(t * h.cols, 0, off),
+                    1 => new Vector3(t * h.cols, 0, -h.rows - off),
+                    2 => new Vector3(-off, 0, -t * h.rows),
+                    _ => new Vector3(h.cols + off, 0, -t * h.rows),
+                };
+                var g = CellCenter(h.gate) - Origin;
+                var toGate = p - g;
+                if (Vector3.Dot(toGate, RoadDir) > 0 && Vector3.Cross(toGate.normalized, RoadDir).magnitude < 0.5f && toGate.magnitude < 14f) continue;
+                var tr = new GameObject("tree").transform;
+                tr.SetParent(root, false);
+                tr.localPosition = p;
+                if (rng.NextDouble() < 0.75)
+                {
+                    float s = 0.8f + (float)rng.NextDouble() * 0.6f;
+                    MeshKit.Part(tr, PrimitiveType.Cylinder, new Vector3(0, 0.35f * s, 0), new Vector3(0.18f, 0.35f, 0.18f) * s, Palette.Hex("a47c5b"));
+                    MeshKit.Part(tr, PrimitiveType.Sphere, new Vector3(0, 1.0f * s, 0), Vector3.one * 0.9f * s, rng.NextDouble() < 0.5 ? Palette.Lime : Palette.Teal);
+                }
+                else
+                {
+                    MeshKit.Part(tr, PrimitiveType.Cylinder, new Vector3(0, 0.25f, 0), new Vector3(0.5f, 0.25f, 0.5f), Palette.Hex("f2d47a"), new Vector3(90, (float)rng.NextDouble() * 180, 0));
+                }
             }
         }
 

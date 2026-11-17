@@ -59,7 +59,7 @@ def code_version() -> str:
     """hash of everything that changes simulated outcomes for a given policy."""
     pkg = ROOT / "harvest_swarm"
     files = [pkg / "config.py"] + [p for d in ("world", "sim", "decision", "telemetry", "supervisor")
-                                   for p in sorted((pkg / d).rglob("*.py"))]
+                                   for p in sorted((pkg / d).rglob("*.py")) if p.name != "agents.py"]
     return _hash_files(files)
 
 
@@ -72,6 +72,8 @@ def _artefacts(spec) -> str:
     name = spec.get("policy")
     if name in ("learned", "bc", "dagger", "ppo", "mappo"):
         return _hash_files(sorted((pkg / "learn").rglob("*.py")) + [models / f"{spec.get('model', 'dagger_ppo')}.pt"])
+    if spec.get("supervisor") in ("llm", "llm_local", "auto"):
+        return _hash_files([pkg / "supervisor" / "agents.py"])
     if name in ("gphh", "selection_hh"):
         return _hash_files(sorted((pkg / "hh").rglob("*.py")) + [models / "gphh.json", models / "selection_hh.pkl"])
     return ""

@@ -10,14 +10,14 @@ Implementación algorítmica (20) & excelente & cobertura boustrophedon, A$^*$ y
 Arquitectura de software (20) & excelente & módulos separados (world, sim, decision, learn, hh, supervisor, telemetry, bridge, Unity); esquema versionado con CRC (\texttt{docs/interface-contract.md}); registros JSONL; semillas por rol; un solo comando reproduce todo en una máquina limpia (apéndice~\ref{app:ejecucion}) \\
 Calidad de simulación (15) & excelente & cada regla validada en 2D con su prueba (\texttt{tests/test\_rules.py}, \texttt{tests/test\_engine.py}); todos los parámetros en YAML; Unity empezó después de pasar las pruebas 2D; manejo de colisiones por escudo y auditoría (0 en todas las corridas) \\
 Alineación ontológica (10) & excelente & clases del curso en código y registros (\texttt{class} en cada \texttt{TelemetryRecord}, mapeo en el manifiesto); mapeo a IEEE~1872, 1872.2, 1873 y 7007 justificado y con estado de verificación (tabla~\ref{tab:ontologia}) \\
-Ética y sostenibilidad (10) & excelente & seguridad (escudo), LFT (R10) y supervisión humana se hacen cumplir y se registran; combustible, suelo y cultivo se miden y reportan (tabla~\ref{tab:etica}, figura~\ref{fig:heatmaps}) \\
+Ética y sostenibilidad (10) & excelente & seguridad (escudo), LFT (R10) y supervisión humana se hacen cumplir y se registran; combustible, suelo y cultivo se miden y reportan (sección~\ref{sec:etica}, figura~\ref{fig:compaction_heatmaps}) \\
 Diseño de la recompensa (5) & excelente & recompensa descompuesta en los ocho términos de $J$ con justificación, ablación de cada término (tabla~\ref{tab:ablation}) y curvas de convergencia (figura~\ref{fig:convergence}) \\
 Reflexión (5) & excelente & decisiones, fallas y compromisos concretos con datos de los registros (sección~\ref{sec:reflexion}) \\
 Bono OpenShell + NemoClaw & parcial & integración en el repositorio, supervisor con API tipada, validación, respaldo y registros; nota de compromisos y nota de investigación; la evidencia con el sandbox instalado requiere que el equipo acepte el aviso de NVIDIA y corra \texttt{scripts/setup\_nemoclaw.sh} (el arnés local muestra qué cambia un supervisor LLM, tabla~\ref{tab:supervisor}) \\
 \bottomrule
 \end{longtable}
 
-\paragraph{Lista de verificación previa a la entrega.}
+\subsection*{Lista de verificación previa a la entrega}
 \begin{itemize}
 	\item[$\checkmark$] Modelo matemático enunciado y consistente con el código (sección~\ref{sec:modelo}).
 	\item[$\checkmark$] Línea base clásica en mapas y semillas fijas, con resultados (tablas~\ref{tab:e1} y \ref{tab:main}).
